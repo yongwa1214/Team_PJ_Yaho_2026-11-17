@@ -1,5 +1,6 @@
 package com.example.yaho.entity.user;
 
+import com.example.yaho.configuration.enumCode.model.user.EnumUserRole;
 import jakarta.persistence.*;
 import jakarta.persistence.Id;
 import lombok.*;
