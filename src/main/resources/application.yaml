@@ -35,7 +35,6 @@ spring:
   jackson:
     default-property-inclusion: non_null # 응답 JSON에서 null인 속성은 제외
   jpa:
-    database: postgresql
     defer-datasource-initialization: true #JPA 테이블 생성 이후 data.sql
     hibernate:
       ddl-auto: update #entity 수정이 파악되면 테이블을 수정한다.
