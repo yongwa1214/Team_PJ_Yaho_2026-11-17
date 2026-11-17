@@ -19,6 +19,7 @@ public class YahoApplication {
             System.setProperty(entry.getKey(), entry.getValue());
         });
 
+
         SpringApplication.run(YahoApplication.class, args);
     }
 

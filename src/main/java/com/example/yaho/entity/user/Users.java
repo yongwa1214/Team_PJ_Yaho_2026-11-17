@@ -1,6 +1,7 @@
 package com.example.yaho.entity.user;
 
 import com.example.yaho.configuration.enumCode.model.user.EnumUserRole;
+import com.example.yaho.entity.UpdatedAt;
 import jakarta.persistence.*;
 import jakarta.persistence.Id;
 import lombok.*;
@@ -11,7 +12,7 @@ import lombok.*;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class User {
+public class Users extends UpdatedAt {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
