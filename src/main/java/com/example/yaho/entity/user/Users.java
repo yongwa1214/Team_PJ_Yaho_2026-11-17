@@ -6,9 +6,12 @@ import jakarta.persistence.*;
 import jakarta.persistence.Id;
 import lombok.*;
 
-
+/*
+* PostgreSQL은... user가 예약어라서 테이블 생성을 못한다...
+* */
 @Entity
 @Getter
+@Setter
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
