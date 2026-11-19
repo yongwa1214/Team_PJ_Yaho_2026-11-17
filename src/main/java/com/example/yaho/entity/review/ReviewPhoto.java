@@ -1,10 +1,9 @@
+
 package com.example.yaho.entity.review;
 
 import com.example.yaho.entity.CreatedAt;
 import jakarta.persistence.*;
 import lombok.*;
-
-import java.time.LocalDateTime;
 
 @Entity
 @Getter
@@ -23,5 +22,4 @@ public class ReviewPhoto extends CreatedAt {
 
     @Column(length = 100, nullable = false)
     private String rpPath;
-
 }

@@ -58,18 +58,18 @@ spring:
     multipart:
       max-file-size: 15MB
 
-  #logging
-  logging:
-    level:
-      jdbc.connection: INFO
-      com.zaxxer.hikari.HikariDataSource: INFO
+#logging
+logging:
+  level:
+    jdbc.connection: INFO
+    com.zaxxer.hikari.HikariDataSource: INFO
 
-  # MyBatis
-  mybatis:
-    mapper-locations: classpath:mappers/**/*.xml
-    configuration:
-      log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
-      map-underscore-to-camel-case: true
-      default-statement-timeout: 20
+    # MyBatis
+mybatis:
+  mapper-locations: classpath:mappers/**/*.xml
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+    map-underscore-to-camel-case: true
+    default-statement-timeout: 20
 
 
