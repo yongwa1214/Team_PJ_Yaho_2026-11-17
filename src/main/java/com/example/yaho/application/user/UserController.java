@@ -1,7 +1,6 @@
 package com.example.yaho.application.user;
 
 import com.example.yaho.application.user.model.LoginRequestDto;
-import com.example.yaho.dto.LoginRequestDto;
 import com.example.yaho.entity.user.Users;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
