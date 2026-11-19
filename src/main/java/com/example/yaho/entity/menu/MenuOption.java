@@ -30,8 +30,7 @@ public class MenuOption {
     @Builder.Default
     private List<MenuOption> children = new ArrayList<>();
 
-    @Column(nullable = false, columnDefinition = "TINYINT(1) DEFAULT '0'")
-    @Comment("필수 선택 여부(0: 선택, 1: 필수 선택)")
+    @Column(nullable = false)
     private Integer isRequired;
 
     @Column(length = 100)
