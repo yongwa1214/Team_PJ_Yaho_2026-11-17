@@ -1,3 +1,4 @@
+
 package com.example.yaho.entity.review;
 
 import com.example.yaho.entity.UpdatedAt;
@@ -5,7 +6,6 @@ import com.example.yaho.entity.user.Users;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -40,9 +40,7 @@ public class Review extends UpdatedAt {
     @Column(nullable = false)
     private boolean isHide = false;
 
-    //양방향 관계란
-
-    @OneToMany(mappedBy = "review", fetch = FetchType.EAGER) //mappedBy는 변수명, ReviewPhoto에 있는 Review는 실제로 Review일것
+    @OneToMany(mappedBy = "review", fetch = FetchType.EAGER)
     @Builder.Default
     private List<ReviewPhoto> photos = new ArrayList<>();
 }
