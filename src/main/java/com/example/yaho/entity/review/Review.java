@@ -42,7 +42,7 @@ public class Review extends UpdatedAt {
 
     //양방향 관계란
 
-    @OneToMany(mappedBy = "review", fetch = FetchType.EAGER)
+    @OneToMany(mappedBy = "review", fetch = FetchType.EAGER) //mappedBy는 변수명, ReviewPhoto에 있는 Review는 실제로 Review일것
     @Builder.Default
     private List<ReviewPhoto> photos = new ArrayList<>();
 }

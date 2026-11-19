@@ -13,7 +13,7 @@ public class UserAddress {
     private Long addressId;
 
     @Column(nullable = false)
-    private Long userId;
+    private Users userId;
 
     @Embedded
     private Address address;

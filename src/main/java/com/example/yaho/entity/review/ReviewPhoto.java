@@ -17,8 +17,7 @@ public class ReviewPhoto extends CreatedAt {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long rpId;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "review_id", nullable = false)
+    @Column(name="review_id", nullable = false)
     private Review review;
 
     @Column(length = 100, nullable = false)
