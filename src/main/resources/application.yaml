@@ -14,6 +14,11 @@ constants:
     need-for-view-count: 20 #스토어 페이징처리 시 사용할 녀석
 
   jwt: # jwt 관련은 여기 밑에 작성. 인덴트 지킬 것
+    secret-key: ${JWT_SECRET_KEY}
+    header-name: Authorization
+    token-prefix: "Bearer "
+    access-token-validity-ms: 3600000
+    refresh-token-validity-ms: 1209600000
 
 
   oauth2: # 소셜 로그인 관련은 여기 밑에 작성. 인덴트 지킬 것
