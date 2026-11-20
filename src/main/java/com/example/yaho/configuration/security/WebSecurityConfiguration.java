@@ -1,6 +1,7 @@
 package com.example.yaho.configuration.security;
 
 import com.example.yaho.configuration.enumCode.model.user.EnumUserRole;
+import com.example.yaho.jwt.TokenAuthenticationFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.*;
 import org.springframework.http.HttpMethod;
@@ -9,6 +10,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 
@@ -22,7 +24,7 @@ Bean 메소드는 무조건 싱글톤으로 처리된다.
 @RequiredArgsConstructor
 public class WebSecurityConfiguration {
 
-//    private final TokenAuthenticationFilter tokenAuthenticationFilter;
+    private final TokenAuthenticationFilter tokenAuthenticationFilter;
 //    private final TokenAuthenticationEntryPoint tokenAuthenticationEntryPoint;
 //
 //    private final Oauth2AuthenticationRequestBasedOnCookieRepository repository;
@@ -56,7 +58,7 @@ public class WebSecurityConfiguration {
                 //.addFilterBefore(tokenAuthenticationFilter, LogoutFilter.class)
 
                 // 아래는 JWT
-//                .addFilterBefore(tokenAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(tokenAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
 
 //              // 아래는 소셜로그인
 //                .oauth2Login(oauth2 -> oauth2.authorizationEndpoint( auth -> auth.baseUri(constOAuth2.baseUri)
