@@ -1,24 +1,37 @@
 package com.example.yaho.application.store;
 
+import com.example.yaho.application.store.model.GetStoreSearchReq;
 import com.example.yaho.application.store.model.PostStoreReq;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Repository;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/store")
 @RequiredArgsConstructor
 public class StoreController {
+
     private final StoreService storeService;
 
+    // 음식점 등록
     @PostMapping("/info")
-    public ResponseEntity<?> saveStore (@RequestBody PostStoreReq postStoreReq) {
-        storeService.saveStore(postStoreReq,1L);
+    public ResponseEntity<?> saveStore(@RequestBody PostStoreReq postStoreReq) {
+        storeService.saveStore(postStoreReq, 1L);
         return ResponseEntity.status(HttpStatus.OK).build();
+    }
+
+    // 음식점 카테고리 조회
+    @GetMapping("/category")
+    public ResponseEntity<?> getCategories() {
+        return ResponseEntity.ok(storeService.getCategories());
+    }
+
+    // 음식점 검색
+    @GetMapping("/search")
+    public ResponseEntity<?> searchStores(
+            @ModelAttribute GetStoreSearchReq req) {
+
+        return ResponseEntity.ok(storeService.searchStores(req));
     }
 }
