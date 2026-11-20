@@ -46,7 +46,7 @@ public class WebSecurityConfiguration {
 
                 //인증인가 처리
                 .authorizeHttpRequests(req -> req
-                        .requestMatchers(HttpMethod.POST, "/api/feed").hasAnyRole(EnumUserRole.USER.name())
+//                        .requestMatchers(HttpMethod.POST, "/api/feed").hasAnyRole(EnumUserRole.USER.name())
 //                        .requestMatchers("/api/feed"
 //                                , "/api/feed/like"
 //                                , "/api/feed/comment"

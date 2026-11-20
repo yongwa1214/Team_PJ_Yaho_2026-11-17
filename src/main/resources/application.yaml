@@ -6,9 +6,11 @@
 constants:
   file:
     upload-directory: C:/project/2026/upload/yaho
-    store-pic: /store # 가게
-    menu-pic: /menu # 수정 예정. 가게 안에 각 menu를 생성하려고 함
-    profile-pic: /profile
+    store-pic: /store # 가게 저장소
+    store-banner: /banner #가게 배너 이미지
+    menu-pic: /menu # 메뉴 저장소
+    review-pic: /review # 리뷰 사진 저장소
+
   comment:
     start-index: 0
     need-for-view-count: 20 #스토어 페이징처리 시 사용할 녀석
