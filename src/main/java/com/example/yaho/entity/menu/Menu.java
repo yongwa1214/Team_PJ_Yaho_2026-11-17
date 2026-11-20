@@ -33,9 +33,11 @@ public class Menu {
     @Column(length = 500)
     private String menuImage;
 
+    @Builder.Default
     @Column(nullable = false)
     private boolean soldOut = false;
 
+    @Builder.Default
     @Column(nullable = false)
     private boolean isHide = false;
 
