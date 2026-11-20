@@ -14,4 +14,79 @@
         ORDER BY category
     </select>
 
+    <!-- 음식점 검색 -->
+    <select id="searchStores" resultType="map">
+        SELECT
+        s.store_id,
+        s.store_name,
+        s.store_address,
+        s.store_address_detail,
+        s.store_image,
+        s.store_description,
+        s.store_phone,
+        s.store_score,
+        s.favorites_count,
+        s.delivery_fee,
+        s.min_order_price,
+        s.is_open,
+        s.is_pickup,
+        COALESCE(r.review_count, 0) AS review_count
+
+        FROM public.store s
+
+        LEFT JOIN (
+        SELECT
+        o.store_id,
+        COUNT(rv.review_id) AS review_count
+        FROM public.review rv
+        JOIN public."order" o
+        ON rv.order_id = o.order_id
+        WHERE rv.is_hide = false
+        GROUP BY o.store_id
+        ) r
+        ON s.store_id = r.store_id
+
+        WHERE 1 = 1
+
+        <!-- 키워드 검색 -->
+        <if test="keyword != null and keyword != ''">
+            AND (
+            s.store_name ILIKE CONCAT('%', #{keyword}, '%')
+            OR s.store_description ILIKE CONCAT('%', #{keyword}, '%')
+            )
+        </if>
+
+        <!-- 카테고리 검색 -->
+        <if test="category != null and category != ''">
+            AND EXISTS (
+            SELECT 1
+            FROM public.store_category sc
+            WHERE sc.store_id = s.store_id
+            AND sc.category = #{category}
+            )
+        </if>
+
+        <!-- 정렬 -->
+        <choose>
+            <when test="sort == 'review'">
+                ORDER BY COALESCE(r.review_count, 0) DESC,
+                s.store_name ASC
+            </when>
+
+            <when test="sort == 'score'">
+                ORDER BY s.store_score DESC NULLS LAST,
+                s.store_name ASC
+            </when>
+
+            <otherwise>
+                ORDER BY s.store_name ASC
+            </otherwise>
+        </choose>
+
+        <!-- 페이지 처리 -->
+        LIMIT #{size}
+        OFFSET (#{page} - 1) * #{size}
+
+    </select>
+
 </mapper>
