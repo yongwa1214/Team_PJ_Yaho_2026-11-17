@@ -13,8 +13,8 @@
         point,
         status,
         login_type AS loginType,
-        creat_at AS creatAt,
-        update_at AS updateAt
+        created_at AS creatAt,
+        updated_at AS updateAt
         FROM users
         WHERE email = #{email}
     </select>
