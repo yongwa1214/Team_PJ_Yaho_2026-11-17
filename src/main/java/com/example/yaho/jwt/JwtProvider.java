@@ -1,11 +1,15 @@
 package com.example.yaho.jwt;
 
 import com.example.yaho.configuration.constants.ConstJwt;
+import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import jakarta.annotation.PostConstruct;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
@@ -25,6 +29,14 @@ public class JwtProvider {
         );
     }
 
+    public String createAccessToken(String subject) {
+        return createToken(subject, constJwt.getAccessTokenValidityMilliseconds());
+    }
+
+    public String createRefreshToken(String subject) {
+        return createToken(subject, constJwt.getRefreshTokenValidityMilliseconds());
+    }
+
     public String createToken(String subject, long expirationMillis) {
         Date now = new Date();
         Date expiry = new Date(now.getTime() + expirationMillis);
@@ -36,4 +48,55 @@ public class JwtProvider {
                 .signWith(secretKey)
                 .compact();
     }
+
+    public Claims parseClaims(String token) {
+        return Jwts.parser()
+                .verifyWith(secretKey)
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
+    }
+
+    public boolean validateToken(String token) {
+        try {
+            parseClaims(token);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public String getSubject(String token) {
+        return parseClaims(token).getSubject();
+    }
+
+    public String resolveToken(HttpServletRequest request) {
+        Cookie[] cookies = request.getCookies();
+        if (cookies == null) {
+            return null;
+        }
+        for (Cookie cookie : cookies) {
+            if (constJwt.getAccessTokenCookieName().equals(cookie.getName())) {
+                return cookie.getValue();
+            }
+        }
+        return null;
+    }
+
+    public Cookie createAccessTokenCookie(String token) {
+        Cookie cookie = new Cookie(constJwt.getAccessTokenCookieName(), token);
+        cookie.setPath(constJwt.getAccessTokenCookiePath());
+        cookie.setMaxAge(constJwt.getAccessTokenCookieValiditySeconds());
+        cookie.setHttpOnly(true);
+        return cookie;
+    }
+
+    public Cookie createRefreshTokenCookie(String token) {
+        Cookie cookie = new Cookie(constJwt.getRefreshTokenCookieName(), token);
+        cookie.setPath(constJwt.getRefreshTokenCookiePath());
+        cookie.setMaxAge(constJwt.getRefreshTokenCookieValiditySeconds());
+        cookie.setHttpOnly(true);
+        return cookie;
+    }
+
 }

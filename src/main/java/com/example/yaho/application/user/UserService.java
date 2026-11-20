@@ -1,9 +1,10 @@
 package com.example.yaho.application.user;
 
 import com.example.yaho.application.user.model.LoginRequestDto;
+import com.example.yaho.application.user.model.LoginResponseDto;
 import com.example.yaho.entity.user.Users;
+import com.example.yaho.jwt.JwtProvider;
 import lombok.AllArgsConstructor;
-import org.apache.catalina.User;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -12,8 +13,9 @@ import org.springframework.stereotype.Service;
 public class UserService {
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
+    private final JwtProvider jwtProvider;
 
-    public Users login(LoginRequestDto requestDto) {
+    public LoginResponseDto login(LoginRequestDto requestDto) {
         Users user = userMapper.findByEmail(requestDto.getEmail());
 
         if (user == null) {
@@ -28,7 +30,11 @@ public class UserService {
             throw new IllegalArgumentException("비밀번호가 일치하지 않습니다.");
         }
 
-        return user;
+        String subject = String.valueOf(user.getUserId());
+        String accessToken = jwtProvider.createAccessToken(subject);
+        String refreshToken = jwtProvider.createRefreshToken(subject);
+
+        return new LoginResponseDto(user.getUserId(), accessToken, refreshToken);
     }
 
 }
