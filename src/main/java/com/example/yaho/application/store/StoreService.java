@@ -17,6 +17,7 @@ import java.util.List;
 public class StoreService {
     private final StoreRepository storeRepository ;
     private final UserRepository userRepository;
+    private final StoreMapper storeMapper;
 
     public void saveStore(PostStoreReq postStoreReq, Long userId) {
 
@@ -36,13 +37,13 @@ public class StoreService {
                 .address(address)
                 .licenseNum(postStoreReq.getLicenseNum())
                 .build();
+        storeRepository.save(store);
+    }
 
-    private final StoreMapper storeMapper;
 
     public List<String> getCategories() {
         return storeMapper.getCategories();
     }
 
-        storeRepository.save(store);
-    }
+
 }
