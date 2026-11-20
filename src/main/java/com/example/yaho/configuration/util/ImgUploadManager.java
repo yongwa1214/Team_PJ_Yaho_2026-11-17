@@ -9,6 +9,8 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 
 @Slf4j
 @Component
@@ -36,6 +38,22 @@ public class ImgUploadManager {
         removeDirectory(constFile.getMenuPic(), menuId);
     }
 
+
+    // 리뷰 이미지 복수 저장
+    public List<String> saveReviewPics(long reviewId, List<MultipartFile> pics) {
+        List<String> fileNames = new ArrayList<>(pics.size());
+
+        for (MultipartFile pic : pics) {
+            fileNames.add(savePic(constFile.getReviewPic(), reviewId, pic));
+        }
+
+        return fileNames;
+    }
+
+    // 리뷰 폴더 삭제
+    public void removeReviewPics(long reviewId) {
+        removeDirectory(constFile.getReviewPic(), reviewId);
+    }
 
 
     // 이미지 저장

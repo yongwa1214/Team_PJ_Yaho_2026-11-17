@@ -14,4 +14,5 @@ public class ConstFile {
     private final String storePic;
     private final String menuPic;
     private final String storeBanner;
+    private final String reviewPic;
 }

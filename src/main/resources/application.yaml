@@ -9,6 +9,7 @@ constants:
     store-pic: /store # 가게 저장소
     store-banner: /banner #가게 배너 이미지
     menu-pic: /menu # 메뉴 저장소
+    review-pic: /review # 리뷰 사진 저장소
 
   comment:
     start-index: 0
