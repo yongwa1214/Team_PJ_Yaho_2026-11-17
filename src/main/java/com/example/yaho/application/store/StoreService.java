@@ -10,6 +10,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 @Service
 @RequiredArgsConstructor
 public class StoreService {
@@ -35,7 +37,11 @@ public class StoreService {
                 .licenseNum(postStoreReq.getLicenseNum())
                 .build();
 
+    private final StoreMapper storeMapper;
 
+    public List<String> getCategories() {
+        return storeMapper.getCategories();
+    }
 
         storeRepository.save(store);
     }
