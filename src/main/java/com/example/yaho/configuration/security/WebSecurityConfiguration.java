@@ -46,13 +46,7 @@ public class WebSecurityConfiguration {
 
                 //인증인가 처리
                 .authorizeHttpRequests(req -> req
-//                        .requestMatchers(HttpMethod.POST, "/api/feed").hasAnyRole(EnumUserRole.USER.name())
-//                        .requestMatchers("/api/feed"
-//                                , "/api/feed/like"
-//                                , "/api/feed/comment"
-//                                , "/api/user/follow"
-//                                , "/api/user/profile"
-//                                , "/api/user/profile/pic").authenticated()
+                        .requestMatchers("/api/v1/yaho/users/me").authenticated()
                         .anyRequest().permitAll()
                 )
                 //.addFilterBefore(tokenAuthenticationFilter, LogoutFilter.class)
