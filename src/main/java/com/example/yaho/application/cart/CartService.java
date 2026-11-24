@@ -3,11 +3,14 @@ package com.example.yaho.application.cart;
 import com.example.yaho.application.cart.model.CartGetRes;
 import com.example.yaho.application.cart.model.CartOptionDto;
 import com.example.yaho.application.cart.model.CartPostReq;
+import com.example.yaho.application.menu.MenuOptionRepository;
 import com.example.yaho.application.menu.MenuRepository;
 import com.example.yaho.application.store.StoreRepository;
 import com.example.yaho.application.user.UserRepository;
 import com.example.yaho.entity.cart.Cart;
+import com.example.yaho.entity.cart.CartOption;
 import com.example.yaho.entity.menu.Menu;
+import com.example.yaho.entity.menu.MenuOption;
 import com.example.yaho.entity.store.Store;
 import com.example.yaho.entity.user.Users;
 import lombok.RequiredArgsConstructor;
@@ -24,12 +27,17 @@ public class CartService {
     private final CartRepository cartRepository;
     private final CartOptionRepository cartOptionRepository;
     private final MenuRepository menuRepository;
+    private final MenuOptionRepository menuOptionRepository;
     private final StoreRepository storeRepository;
     private final UserRepository userRepository;
 
 
     @Transactional
     public void saveCart(CartPostReq cartPostReq, Long userId) {
+        if (cartPostReq.getQuantity() == null || cartPostReq.getQuantity() < 1) {
+            throw new IllegalArgumentException("수량은 1 이상이어야 합니다.");
+        }
+
         Menu menu = menuRepository.findById(cartPostReq.getMenuId())
                 .orElseThrow(() -> new IllegalArgumentException("메뉴를 찾을 수 없습니다."));
         Store store = storeRepository.findById(cartPostReq.getStoreId())
@@ -45,12 +53,40 @@ public class CartService {
                 .user(user)
                 .store(store)
                 .menu(menu)
+                .quantity(cartPostReq.getQuantity())
                 .build();
 
-        cartRepository.save(cart);
+        Cart savedCart = cartRepository.save(cart);
+
+        if (cartPostReq.getOptions() == null || cartPostReq.getOptions().isEmpty()) {
+            return;
+        }
+
+        List<Long> optionIds = cartPostReq.getOptions().stream()
+                .map(optionId -> {
+                    if (optionId == null) {
+                        throw new IllegalArgumentException("옵션 ID는 비어 있을 수 없습니다.");
+                    }
+                    return optionId.longValue();
+                })
+                .collect(Collectors.toList());
+        List<MenuOption> menuOptions = menuOptionRepository.findAllById(optionIds);
+
+        if (menuOptions.size() != optionIds.size()
+                || menuOptions.stream().anyMatch(option -> !option.getMenuId().equals(menu.getMenuId()))) {
+            throw new IllegalArgumentException("메뉴에 속하지 않는 옵션이 포함되어 있습니다.");
+        }
+
+        List<CartOption> cartOptions = menuOptions.stream()
+                .map(menuOption -> CartOption.builder()
+                        .cart(savedCart)
+                        .menuOption(menuOption)
+                        .build())
+                .collect(Collectors.toList());
+        cartOptionRepository.saveAll(cartOptions);
     }
 
-    @Transactional(readOnly = true)
+
     public List<CartGetRes> findCart(Long userId) {
 
         return cartRepository.findAllByUserId(userId).stream()
@@ -78,7 +114,7 @@ public class CartService {
     }
 
 
-    @Transactional
+
     public void updateCart(Long cartId, Integer quantity, Long userId) {
         if (quantity == null || quantity < 1) {
             throw new IllegalArgumentException("수량은 1 이상이어야 합니다.");
