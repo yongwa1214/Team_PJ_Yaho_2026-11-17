@@ -2,6 +2,32 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.example.yaho.application.user.UserMapper">
 
+    <insert id="insertUser">
+        insert into users(
+            role,
+            name,
+            email,
+            password,
+            phone,
+            point,
+            status,
+            login_type,
+            created_at,
+            updated_at
+        ) values(
+            #{role},
+            #{name},
+            #{email},
+            #{password},
+            #{phone},
+            #{point},
+            #{status},
+            #{loginType},
+            CURRENT_TIMESTAMP,
+            CURRENT_TIMESTAMP
+        )
+    </insert>
+
     <select id="findByEmail" parameterType="String" resultType="com.example.yaho.entity.user.Users">
         SELECT
         user_id AS userId,

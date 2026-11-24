@@ -28,9 +28,14 @@ public class TokenAuthenticationFilter extends OncePerRequestFilter {
         String token = jwtProvider.resolveToken(request);
 
         if (StringUtils.hasText(token) && jwtProvider.validateToken(token)) {
-            String subject = jwtProvider.getSubject(token);
+            Long userId = Long.valueOf(jwtProvider.getSubject(token));
+            JwtUserDetails userDetails = new JwtUserDetails(userId, null);
             UsernamePasswordAuthenticationToken authentication =
-                    new UsernamePasswordAuthenticationToken(subject, null, List.of());
+                    new UsernamePasswordAuthenticationToken(
+                            userDetails,
+                            null,
+                            List.of()
+                    );
             SecurityContextHolder.getContext().setAuthentication(authentication);
         }
 
