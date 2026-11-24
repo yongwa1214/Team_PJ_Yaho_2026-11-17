@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.example.yaho.application.favorite.FavoriteMapper">
+
+    <!-- 즐겨찾기 등록 여부 확인 -->
+    <select id="existsFavorite" resultType="int">
+        SELECT COUNT(*)
+        FROM public.favorites
+        WHERE user_id = #{userId}
+        AND store_id = #{storeId}
+    </select>
+
+    <!-- 즐겨찾기 등록 -->
+    <insert id="insertFavorite">
+        INSERT INTO public.favorites (
+        user_id,
+        store_id
+        )
+        VALUES (
+        #{userId},
+        #{storeId}
+        )
+    </insert>
+
+    <!-- 즐겨찾기 삭제 -->
+    <delete id="deleteFavorite">
+        DELETE FROM public.favorites
+        WHERE user_id = #{userId}
+        AND store_id = #{storeId}
+    </delete>
+
+    <!-- 로그인한 사용자의 즐겨찾기 목록 조회 -->
+    <select id="getFavoriteList" resultType="map">
+        SELECT
+        f.favorite_id,
+        f.created_at,
+        s.store_id,
+        s.store_name,
+        s.store_address,
+        s.store_address_detail,
+        s.store_image,
+        s.store_description,
+        s.store_phone,
+        s.store_score,
+        s.favorites_count,
+        s.delivery_fee,
+        s.min_order_price,
+        s.is_open,
+        s.is_pickup
+        FROM public.favorites f
+        JOIN public.store s
+        ON f.store_id = s.store_id
+        WHERE f.user_id = #{userId}
+        ORDER BY f.created_at DESC
+    </select>
+
+</mapper>
