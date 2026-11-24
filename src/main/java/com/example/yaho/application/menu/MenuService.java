@@ -6,6 +6,6 @@ import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
-public class MemoService {
+public class MenuService {
     private final MenuRepository menuRepository;
 }
