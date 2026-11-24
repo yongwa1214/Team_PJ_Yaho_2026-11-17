@@ -2,8 +2,11 @@ package com.example.yaho.application.user;
 
 import com.example.yaho.application.user.model.LoginRequestDto;
 import com.example.yaho.application.user.model.LoginResponseDto;
+import com.example.yaho.application.user.model.SignupRequestDto;
+import com.example.yaho.configuration.enumCode.model.user.EnumUserRole;
 import com.example.yaho.entity.user.Users;
 import com.example.yaho.jwt.JwtProvider;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.AllArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -15,7 +18,25 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
     private final JwtProvider jwtProvider;
 
-    public LoginResponseDto login(LoginRequestDto requestDto) {
+    public void signup(SignupRequestDto requestDto){
+        if (userMapper.findByEmail(requestDto.getEmail()) != null) {
+            throw new IllegalArgumentException("이미 가입된 이메일입니다");
+        }
+
+        Users user = Users.builder()
+                .role(EnumUserRole.USER)
+                .name(requestDto.getName())
+                .email(requestDto.getEmail())
+                .password(passwordEncoder.encode(requestDto.getPassword()))
+                .phone(requestDto.getPhone())
+                .point(0)
+                .status(true)
+                .loginType("local")
+                .build();
+        userMapper.insertUser(user);
+    }
+
+    public LoginResponseDto login(LoginRequestDto requestDto, HttpServletResponse response) {
         Users user = userMapper.findByEmail(requestDto.getEmail());
 
         if (user == null) {
@@ -34,7 +55,10 @@ public class UserService {
         String accessToken = jwtProvider.createAccessToken(subject);
         String refreshToken = jwtProvider.createRefreshToken(subject);
 
-        return new LoginResponseDto(user.getUserId(), accessToken, refreshToken);
+        response.addCookie(jwtProvider.createAccessTokenCookie(accessToken));
+        response.addCookie(jwtProvider.createRefreshTokenCookie(refreshToken));
+
+        return new LoginResponseDto(user.getUserId(), user.getName());
     }
 
 }
