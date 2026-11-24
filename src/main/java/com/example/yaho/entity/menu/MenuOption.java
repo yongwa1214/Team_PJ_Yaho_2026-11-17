@@ -30,7 +30,8 @@ public class MenuOption {
     private List<MenuOption> children = new ArrayList<>();
 
     @Column(nullable = false)
-    private Integer isRequired;
+    @Builder.Default
+    private Boolean isRequired = false;
 
     @Column(length = 100, nullable = false)
     private String optionName;

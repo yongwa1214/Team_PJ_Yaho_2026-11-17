@@ -9,5 +9,5 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class MenuController {
 
-    private final MemoService memoService;
+    private final MenuService menuService;
 }
