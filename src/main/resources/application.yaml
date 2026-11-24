@@ -7,41 +7,39 @@ constants:
   file:
     upload-directory: C:/project/2026/upload/yaho
     store-pic: /store # 가게 저장소
-    store-banner: /banner #가게 배너 이미지
+    store-banner: /banner # 가게 배너 이미지
     menu-pic: /menu # 메뉴 저장소
     review-pic: /review # 리뷰 사진 저장소
 
   comment:
     start-index: 0
-    need-for-view-count: 20 #스토어 페이징처리 시 사용할 녀석
+    need-for-view-count: 20 # 스토어 페이징처리 시 사용할 녀석
 
   jwt: # jwt 관련은 여기 밑에 작성. 인덴트 지킬 것
-    issuer: ${JWT_ISSUER}#토큰 발행자
+    issuer: ${JWT_ISSUER} # 토큰 발행자
     bearer-format: JWT
-
     claim-key: ${JWT_CLAIMKEY}
     secret-key: ${JWT_SECRET_KEY}
 
     access-token-cookie-name: access-token
-    access-token-cookie-path: / #모든 경로에서 access-token값이 넘어온다.
-    access-token-cookie-validity-seconds: 900 # 15분 (s) 60 * 15
-    access-token-validity-milliseconds: 900_000 # 15분 (ms) 60 * 15 * 1000
+    access-token-cookie-path: / # 모든 경로에서 access-token값이 넘어온다.
+    access-token-cookie-validity-seconds: 900 # 15분 (s)
+    access-token-validity-milliseconds: 900_000 # 15분 (ms)
 
     refresh-token-cookie-name: refresh-token
-    refresh-token-cookie-path: ??? #???는 재발급 url을 넣을 것 , 해당 path때만 refresh-token값이 넘어온다.
-    refresh-token-cookie-validity-seconds: 1_296_000 # 15일 (s) 60 * 60 * 24 * 15
-    refresh-token-validity-milliseconds: 1_296_000_000 # 15일 (ms) 60 * 60 * 24 * 15 * 1000
-
+    refresh-token-cookie-path: ??? # 재발급 url
+    refresh-token-cookie-validity-seconds: 1_296_000 # 15일 (s)
+    refresh-token-validity-milliseconds: 1_296_000_000 # 15일 (ms)
 
   oauth2: # 소셜 로그인 관련은 여기 밑에 작성. 인덴트 지킬 것
 
-
-  pay: # paypay 결제 연동 관련은 여기 밑에 작성. 인덴트 지킬 것
+  pay: # PayPay 결제 연동 관련은 여기 밑에 작성. 인덴트 지킬 것
 
 
 spring:
   application:
     name: yaho
+
   datasource:
     hikari:
       max-lifetime: 300_000
@@ -49,34 +47,38 @@ spring:
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
     driver-class-name: net.sf.log4jdbc.sql.jdbcapi.DriverSpy
+
   jackson:
     default-property-inclusion: non_null # 응답 JSON에서 null인 속성은 제외
+
   jpa:
-    defer-datasource-initialization: true #JPA 테이블 생성 이후 data.sql
+    defer-datasource-initialization: true # JPA 테이블 생성 이후 data.sql
     hibernate:
-      ddl-auto: update #entity 수정이 파악되면 테이블을 수정한다.
-      #ddl-auto: create #프로젝트 실행시마다 테이블을 모두 drop 후 create한다.
+      ddl-auto: update # entity 수정이 파악되면 테이블을 수정한다.
+      # ddl-auto: create # 프로젝트 실행시마다 테이블을 모두 drop 후 create한다.
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
         jdbc:
           batch_size: 20
-        format_sql: true #쿼리문 로그를 찍어줄 때 보기편하게 포맷팅
+        format_sql: true # 쿼리문 로그를 찍어줄 때 보기편하게 포맷팅
         order_updates: true
         show_sql: true
 
-  #이미지 크기
+  # 이미지 크기
   servlet:
     multipart:
       max-file-size: 15MB
 
-#logging
+
+# logging
 logging:
   level:
     jdbc.connection: INFO
     com.zaxxer.hikari.HikariDataSource: INFO
 
-    # MyBatis
+
+# MyBatis
 mybatis:
   mapper-locations: classpath:mappers/**/*.xml
   configuration:
@@ -85,3 +87,7 @@ mybatis:
     default-statement-timeout: 20
 
 
+# 지도 API
+map:
+  nominatim:
+    url: https://nominatim.openstreetmap.org
