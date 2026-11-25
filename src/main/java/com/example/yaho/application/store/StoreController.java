@@ -15,10 +15,28 @@ public class StoreController {
     private final StoreService storeService;
 
     // 음식점 등록
+    // TODO: 로그인 인증 필요
     @PostMapping("/info")
     public ResponseEntity<?> saveStore(@RequestBody PostStoreReq postStoreReq) {
         storeService.saveStore(postStoreReq, 1L);
         return ResponseEntity.status(HttpStatus.OK).build();
+    }
+
+    // 가게 정보 조회
+    // TODO: 로그인 인증 필요
+    @GetMapping("/info")
+    public ResponseEntity<?> getStoreInfo() {
+        return ResponseEntity.ok(storeService.getStoreInfo(1L));
+    }
+
+    // 가게 정보 수정
+    // TODO: 로그인 인증 필요
+    @PutMapping("/info")
+    public ResponseEntity<?> updateStoreInfo(
+            @RequestBody PostStoreReq postStoreReq) {
+
+        storeService.updateStoreInfo(postStoreReq, 1L);
+        return ResponseEntity.ok().build();
     }
 
     // 음식점 카테고리 조회

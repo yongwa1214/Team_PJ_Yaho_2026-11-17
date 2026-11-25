@@ -1,5 +1,14 @@
 package com.example.yaho.application.pay.model;
 
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+@AllArgsConstructor
+@NoArgsConstructor
+@Builder
+@Getter
 public class CreatePayPayReq {
 
     private String merchantPaymentId;
@@ -32,56 +41,31 @@ public class CreatePayPayReq {
         }
     }
 
-    public String getMerchantPaymentId() {
-        return merchantPaymentId;
-    }
 
     public void setMerchantPaymentId(String merchantPaymentId) {
         this.merchantPaymentId = merchantPaymentId;
-    }
-
-    public Amount getAmount() {
-        return amount;
     }
 
     public void setAmount(Amount amount) {
         this.amount = amount;
     }
 
-    public String getCodeType() {
-        return codeType;
-    }
-
     public void setCodeType(String codeType) {
         this.codeType = codeType;
-    }
-
-    public String getOrderDescription() {
-        return orderDescription;
     }
 
     public void setOrderDescription(String orderDescription) {
         this.orderDescription = orderDescription;
     }
 
-    public Boolean getIsAuthorization() {
-        return isAuthorization;
-    }
 
     public void setIsAuthorization(Boolean isAuthorization) {
         this.isAuthorization = isAuthorization;
     }
 
-    public String getRedirectUrl() {
-        return redirectUrl;
-    }
 
     public void setRedirectUrl(String redirectUrl) {
         this.redirectUrl = redirectUrl;
-    }
-
-    public String getRedirectType() {
-        return redirectType;
     }
 
     public void setRedirectType(String redirectType) {
