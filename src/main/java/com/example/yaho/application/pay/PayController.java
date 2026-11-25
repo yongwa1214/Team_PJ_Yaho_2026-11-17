@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/pay")
+@RequestMapping("/pay")
 public class PayController {
 
     private final PayService payService;
@@ -19,14 +19,9 @@ public class PayController {
     }
 
     @PostMapping("/paypay")
-    public CreatePayPayRes createPayPayPayment(
-            @Valid @RequestBody PayReq request
-    ) {
+    public CreatePayPayRes createPayPayPayment(@Valid @RequestBody PayReq request) {
 
-        return payService.createPayment(
-                request.getAmount(),
-                request.getOrderDescription(),
-                request.getRedirectUrl()
-        );
+        CreatePayPayRes result =payService.createPayment(request);
+        return result;
     }
 }
