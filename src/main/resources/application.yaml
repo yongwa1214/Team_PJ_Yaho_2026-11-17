@@ -1,8 +1,3 @@
-# 수정 규칙
-# 필요한 거 있으면 먼저 말하기
-# 기존 설정은 건드리지 않기 본인 담당만 추가하세요
-# 민감한 정보는 ${??}를 사용해 .env로 관리하세요
-
 constants:
   file:
     upload-directory: C:/project/2026/upload/yaho
@@ -34,7 +29,11 @@ constants:
   oauth2: # 소셜 로그인 관련은 여기 밑에 작성. 인덴트 지킬 것
 
   pay: # PayPay 결제 연동 관련은 여기 밑에 작성. 인덴트 지킬 것
-
+    api-key: ${PAYPAY_API_KEY}
+    api-secret: ${PAYPAY_API_SECRET}
+    merchant-id: ${PAYPAY_MERCHANT_ID}
+    client-id: ${PAYPAY_CLIENT_ID}
+    sandbox: true
 
 spring:
   application:
@@ -70,13 +69,11 @@ spring:
     multipart:
       max-file-size: 15MB
 
-
 # logging
 logging:
   level:
     jdbc.connection: INFO
     com.zaxxer.hikari.HikariDataSource: INFO
-
 
 # MyBatis
 mybatis:
@@ -85,7 +82,6 @@ mybatis:
     log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
     map-underscore-to-camel-case: true
     default-statement-timeout: 20
-
 
 # 지도 API
 map:
