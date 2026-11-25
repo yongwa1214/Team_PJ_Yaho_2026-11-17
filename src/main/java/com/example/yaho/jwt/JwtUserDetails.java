@@ -1,4 +1,3 @@
-// ▼▼▼ JwtUserDetails.java 파일 안에 넣으세요 ▼▼▼
 package com.example.yaho.jwt;
 
 import lombok.AllArgsConstructor;
