@@ -38,7 +38,7 @@ dependencies {
     //Validation
     implementation 'org.springframework.boot:spring-boot-starter-validation'
 
-    //openfeign: 외부api 통신에 사용, 예_지도api,pay연동
+    //open: 외부api 통신에 사용, 예_지도api,pay연동
     // Source: https://mvnrepository.com/artifact/org.springframework.cloud/spring-cloud-starter-openfeign
     implementation("org.springframework.cloud:spring-cloud-starter-openfeign:5.0.4")
 
