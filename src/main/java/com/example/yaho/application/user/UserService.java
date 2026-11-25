@@ -3,11 +3,13 @@ package com.example.yaho.application.user;
 import com.example.yaho.application.user.model.LoginRequestDto;
 import com.example.yaho.application.user.model.LoginResponseDto;
 import com.example.yaho.application.user.model.SignupRequestDto;
+import com.example.yaho.application.user.model.UserResponseDto;
 import com.example.yaho.configuration.enumCode.model.user.EnumUserRole;
 import com.example.yaho.entity.user.Users;
 import com.example.yaho.jwt.JwtProvider;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.AllArgsConstructor;
+import org.apache.catalina.User;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -18,13 +20,49 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
     private final JwtProvider jwtProvider;
 
+    // 기존 login(...) 메서드는 그대로 유지
+
+    // 새로 추가: 상세 유저 정보(UserResponseDto)를 반환하는 로그인 메서드
+    public UserResponseDto loginDetail(LoginRequestDto requestDto, HttpServletResponse response) {
+        Users user = userMapper.findByEmail(requestDto.getEmail());
+
+        if (user == null) {
+            throw new IllegalArgumentException("존재하지 않는 이메일입니다.");
+        }
+
+        if (Boolean.FALSE.equals(user.getStatus())) {
+            throw new IllegalStateException("비활성화된 계정입니다.");
+        }
+
+        if (!passwordEncoder.matches(requestDto.getPassword(), user.getPassword())) {
+            throw new IllegalArgumentException("비밀번호가 일치하지 않습니다.");
+        }
+
+        String subject = String.valueOf(user.getUserId());
+        String accessToken = jwtProvider.createAccessToken(subject);
+        String refreshToken = jwtProvider.createRefreshToken(subject);
+
+        response.addCookie(jwtProvider.createAccessTokenCookie(accessToken));
+        response.addCookie(jwtProvider.createRefreshTokenCookie(refreshToken));
+
+        return UserResponseDto.from(user);
+    }
+
+    public UserResponseDto getMyInfo(Long userId){
+        Users user = userMapper.findById(userId);
+        if(user == null){
+            throw new IllegalArgumentException("존재하지 않는 사용자입니다.");
+        }
+        return UserResponseDto.from(user);
+    }
+
     public void signup(SignupRequestDto requestDto){
         if (userMapper.findByEmail(requestDto.getEmail()) != null) {
             throw new IllegalArgumentException("이미 가입된 이메일입니다");
         }
 
         Users user = Users.builder()
-                .role(EnumUserRole.USER)
+                .role(EnumUserRole.USER)// TODO: 프론트에서는 사장/유저로 넘어옴
                 .name(requestDto.getName())
                 .email(requestDto.getEmail())
                 .password(passwordEncoder.encode(requestDto.getPassword()))
