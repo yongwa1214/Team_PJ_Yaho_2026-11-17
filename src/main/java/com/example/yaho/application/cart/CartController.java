@@ -2,6 +2,7 @@ package com.example.yaho.application.cart;
 
 import com.example.yaho.application.cart.model.CartGetRes;
 import com.example.yaho.application.cart.model.CartPostReq;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -18,7 +19,7 @@ public class CartController {
     private final CartService cartService;
 
     @PostMapping
-    public ResponseEntity<?> saveCart(@RequestBody CartPostReq cartPostReq) {
+    public ResponseEntity<?> saveCart(@RequestBody @Valid CartPostReq cartPostReq) {
         cartService.saveCart(cartPostReq, 1L);
         return ResponseEntity.ok().build();
     }
