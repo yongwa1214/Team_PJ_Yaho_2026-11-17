@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 @AllArgsConstructor
 public class AccountService {
     private final AccountMapper accountMapper;
+    private final AccountRepository accountRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtProvider jwtProvider;
 
@@ -60,18 +61,18 @@ public class AccountService {
             throw new IllegalArgumentException("이미 가입된 이메일입니다");
         }
 
-        String rawRole = requestDto.getRole().trim();
-        EnumUserRole role;
-        if ("사장".equals(rawRole)||"OWNE".equalsIgnoreCase(rawRole)){
-            role = EnumUserRole.OWNER;
-        } else if ("유저".equals(rawRole)||"USER".equalsIgnoreCase(rawRole)) {
-            role = EnumUserRole.USER;
-        }else {
-            throw new IllegalArgumentException("유효하지 않은 역할입니다: " + requestDto.getRole());
-        }
+//        String rawRole = requestDto.getRole().trim();
+//        EnumUserRole role;
+//        if ("사장".equals(rawRole)||"OWNE".equalsIgnoreCase(rawRole)){
+//            role = EnumUserRole.OWNER;
+//        } else if ("유저".equals(rawRole)||"USER".equalsIgnoreCase(rawRole)) {
+//            role = EnumUserRole.USER;
+//        }else {
+//            throw new IllegalArgumentException("유효하지 않은 역할입니다: " + requestDto.getRole());
+//        }
 
         Users user = Users.builder()
-                .role(EnumUserRole.USER)// TODO: 프론트에서는 사장/유저로 넘어옴
+                .role(requestDto.getRole())// TODO: 프론트에서는 사장/유저로 넘어옴
                 .name(requestDto.getName())
                 .email(requestDto.getEmail())
                 .password(passwordEncoder.encode(requestDto.getPassword()))
@@ -80,7 +81,8 @@ public class AccountService {
                 .status(true)
                 .loginType("local")
                 .build();
-        accountMapper.insertUser(user);
+        //accountMapper.insertUser(user);
+        accountRepository.save(user);
     }
 
     public LoginResponseDto login(LoginRequestDto requestDto, HttpServletResponse response) {
