@@ -1,12 +1,12 @@
 package com.example.yaho.application.order;
 
+import com.example.yaho.application.order.model.OrderReq;
 import com.example.yaho.application.sse.SseService;
+import com.example.yaho.application.sse.model.SseNotificationDto;
 import com.example.yaho.configuration.enumCode.model.sse.SseEventType;
+import com.example.yaho.configuration.enumCode.model.user.EnumUserRole;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-
-import java.util.HashMap;
-import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -20,12 +20,16 @@ public class OrderService {
         Long orderId = orderMapper.insertOrder(req);
 
             sseService.sendNotification(
-                    SseService.RecipientType.STORE,
-                    req.getStoreId(),
+                    EnumUserRole.OWNER,
                     SseEventType.NEW_ORDER,
-                    orderId
+                    SseNotificationDto.builder()
+                            .orderId(orderId)
+                            .storeId(req.getUserId())
+                            .userId(req.getUserId())
+                            .build()
+
             );
 
-        return orderId;
+        return 1L;
     }
 }

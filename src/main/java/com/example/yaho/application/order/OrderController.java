@@ -1,5 +1,6 @@
 package com.example.yaho.application.order;
 
+import com.example.yaho.application.order.model.OrderReq;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -19,4 +20,5 @@ public class OrderController {
         Long result = orderService.insertOrder(req);
         return ResponseEntity.ok(result);
     }
+
 }

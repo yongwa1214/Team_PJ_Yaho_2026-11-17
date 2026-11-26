@@ -1,6 +1,8 @@
 package com.example.yaho.application.sse;
 
+import com.example.yaho.application.sse.model.SseNotificationDto;
 import com.example.yaho.configuration.enumCode.model.sse.SseEventType;
+import com.example.yaho.configuration.enumCode.model.user.EnumUserRole;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -28,12 +30,6 @@ public class SseService {
     private static final long NO_TIMEOUT = 0L; // 타임아웃 설정 x
     private static final long HEARTBEAT_INTERVAL = 30_000L; // 30초
 
-    // 분기처리를 위한 타입 선언
-    public enum RecipientType {
-        STORE,
-        USER
-    }
-
     // 대상별 SSE 연결 목록
     // 멀티 환경 지원을 위해 CopyOnWriteArrayList로 관리
     private final Map<Long, CopyOnWriteArrayList<SseEmitter>> emittersByStore = new ConcurrentHashMap<>();
@@ -41,15 +37,15 @@ public class SseService {
 
     // 연결 진입처리
     public SseEmitter subscribeToStore(Long storeId) {
-        return subscribe(RecipientType.STORE, storeId);
+        return subscribe(EnumUserRole.OWNER, storeId);
     }
 
     public SseEmitter subscribeToUser(Long userId) {
-        return subscribe(RecipientType.USER, userId);
+        return subscribe(EnumUserRole.USER, userId);
     }
 
     // 프론트 -> 백으로 연결 요청 시 실행되는 메소드
-    private SseEmitter subscribe(RecipientType recipientType, Long recipientId) {
+    private SseEmitter subscribe(EnumUserRole recipientType, Long recipientId) {
         SseEmitter emitter = new SseEmitter(NO_TIMEOUT);
 
         // 해당 대상의 emitter 목록을 가져온다.
@@ -64,7 +60,10 @@ public class SseService {
         // emitter: 각 list에 들어있는 emitter 객체
 
         // 연결 종료 정상처리
-        emitter.onCompletion(() -> removeEmitter(recipientType, recipientId, emitter));
+        emitter.onCompletion(() -> {
+            log.info("SSE 연결 종료 {}:  {}", recipientType, recipientId);
+            removeEmitter(recipientType, recipientId, emitter);
+        });
 
         // 비동기 처리 중 에러 발생시 아래 실행
         emitter.onError(error -> {
@@ -89,8 +88,13 @@ public class SseService {
     /**
      * 호출자가 지정한 이벤트 이름과 데이터를 수신 대상의 모든 활성 연결에 보낸다.
      * 신규 주문, 주문 수락, 거부, 취소 등 이벤트별 전송 로직을 공통으로 처리한다.
+     * 어디로 전송할 건지 , 전송 타입, 전송 데이터
      */
-    public void sendNotification(RecipientType recipientType, Long recipientId, SseEventType eventType, Object data) {
+    public void sendNotification(EnumUserRole recipientType, SseEventType eventType, SseNotificationDto data) {
+        Long recipientId = switch (recipientType) {
+            case OWNER -> data.getStoreId();
+            case USER -> data.getUserId();
+        };
         CopyOnWriteArrayList<SseEmitter> emitters = getEmitters(recipientType).get(recipientId);
         if (emitters == null) {
             return;
@@ -113,30 +117,41 @@ public class SseService {
     // 30초 마다 ping을 보냄
     @Scheduled(fixedRate = HEARTBEAT_INTERVAL)
     public void sendHeartbeats() {
-        sendHeartbeats(RecipientType.STORE, emittersByStore);
-        sendHeartbeats(RecipientType.USER, emittersByUser);
+        sendHeartbeats(EnumUserRole.OWNER, emittersByStore);
+        sendHeartbeats(EnumUserRole.USER, emittersByUser);
     }
 
     private void sendHeartbeats(
-            RecipientType recipientType,
+            EnumUserRole recipientType,
             Map<Long, CopyOnWriteArrayList<SseEmitter>> emittersByRecipient
     ) {
         // heartbeat도 일반 알림과 동일한 공통 전송 메서드를 사용한다.
-        emittersByRecipient.forEach((recipientId, emitters) ->
-                sendNotification(recipientType, recipientId, SseEventType.HEARTBEAT, Map.of("timestamp", Instant.now())));
+        emittersByRecipient.forEach((recipientId, emitters) -> {
+            for (SseEmitter emitter : emitters) {
+                try {
+                    emitter.send(SseEmitter.event()
+                            .name(SseEventType.HEARTBEAT.name())
+                            .data(Map.of("timestamp", Instant.now())));
+
+                } catch (IOException | IllegalStateException exception) {
+                    removeEmitter(recipientType, recipientId, emitter);
+                    emitter.completeWithError(exception);
+                }
+            }
+        });
     }
 
     //분기 처리
     // 대상 종류에 따라 매장용 또는 사용자용 연결 목록을 선택한다.
-    private Map<Long, CopyOnWriteArrayList<SseEmitter>> getEmitters(RecipientType recipientType) {
+    private Map<Long, CopyOnWriteArrayList<SseEmitter>> getEmitters(EnumUserRole recipientType) {
         return switch (recipientType) {
-            case STORE -> emittersByStore;
+            case OWNER -> emittersByStore;
             case USER -> emittersByUser;
         };
     }
 
     // 연결 하나만 제거한다. 목록이 비면 대상 ID에 대한 빈 목록도 맵에서 제거한다.
-    private void removeEmitter(RecipientType recipientType, Long recipientId, SseEmitter emitter) {
+    private void removeEmitter(EnumUserRole recipientType, Long recipientId, SseEmitter emitter) {
         CopyOnWriteArrayList<SseEmitter> emitters = getEmitters(recipientType).get(recipientId);
         if (emitters != null) {
             emitters.remove(emitter);
