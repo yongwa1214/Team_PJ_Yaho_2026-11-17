@@ -17,8 +17,8 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import java.util.Collections;
 
 /*
-@Configuration - bean ・ｱ・・ Bean ・肥・・懋ｰ ・壱共.
-Bean ・肥・・罹株 ・ｴ・ｰ・ｴ ・ｱ・奝､・ｼ・・・俯ｦｬ・罹共.
+@Configuration - bean 등록, Bean 메소드가 있다.
+Bean 메소드는 무조건 싱글톤으로 처리된다.
  */
 @Configuration
 @RequiredArgsConstructor
@@ -33,28 +33,29 @@ public class WebSecurityConfiguration {
 //    private final MyOauth2UserService myOauth2UserService;
 //    private final ConstOAuth2 constOAuth2;
 
-    //Bean ・肥・・・
+    //Bean 메소드
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        //・誤共・・
-        return http.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)) //security・ session・・・ｬ・ｩ﨑們ｧ ・危株・､.
-                .httpBasic(httpBasicSpec -> httpBasicSpec.disable()) //・懦＄・ｬ寀ｰ・ ・懋ｳｵ﨑ｴ・ｼ・・・ｸ・・・俯ｦｬ -> ・ｬ・ｩ ・・﨑ｨ
-                .formLogin(formLoginSpec -> formLoginSpec.disable()) //・懦＄・ｬ寀ｰ・ ・懋ｳｵ﨑ｴ・ｼ・・・ｸ・・・俯ｦｬ -> ・ｬ・ｩ ・・﨑ｨ
-                .csrf(csrfSpec -> csrfSpec.disable()) // BE - csrf・ｼ・・・ｵ・ｩ・ｴ ・壱株・ｰ ・ｵ・ｩ・・・雅株 ・・擽 ・ｰ・ｸ・ｼ・・嶹懍┳嶹・・們牟 ・壱株・ｰ
-                // ・ｸ・們揆 ・ｴ・ｩ﨑・・ｵ・ｩ・ｴ・､. ・ｸ・們揆 ・ｴ・ｨ嵓ｼ ・・・ｰ・一ｹ・・・劈・ｱ嶹・
-                .cors(corsConfigurer -> corsConfigurer.configurationSource(corsConfigurationSource())) // 箝撰ｸ鞘ｭ撰ｸ鞘ｭ撰ｸ・
+        //람다식
+        return http.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)) //security가 session을 사용하지 않는다.
+                .httpBasic(httpBasicSpec -> httpBasicSpec.disable()) //시큐리티가 제공해주는 인증 처리 -> 사용 안 함
+                .formLogin(formLoginSpec -> formLoginSpec.disable()) //시큐리티가 제공해주는 인증 처리 -> 사용 안 함
+                .csrf(csrfSpec -> csrfSpec.disable()) // BE - csrf라는 공격이 있는데 공격을 막는 것이 기본으로 활성화 되어 있는데
+                // 세션을 이용한 공격이다. 세션을 어차피 안 쓰니까 비활성화
+                .cors(corsConfigurer -> corsConfigurer.configurationSource(corsConfigurationSource())) // ⭐️⭐️⭐️
 
-                //・ｸ・晧攤・ ・俯ｦｬ
+                //인증인가 처리
                 .authorizeHttpRequests(req -> req
-                        .requestMatchers("/api/v1/yaho/accounts/me").authenticated()
+                        .requestMatchers("/api/v1/yaho/users/me").authenticated()
+                        .requestMatchers("/api/v1/yaho/sse/users/connect").authenticated()
                         .anyRequest().permitAll()
                 )
                 //.addFilterBefore(tokenAuthenticationFilter, LogoutFilter.class)
 
-                // ・・椈・・JWT
+                // 아래는 JWT
                 .addFilterBefore(tokenAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
 
-//              // ・・椈・・・護・・懋ｷｸ・ｸ
+//              // 아래는 소셜로그인
 //                .oauth2Login(oauth2 -> oauth2.authorizationEndpoint( auth -> auth.baseUri(constOAuth2.baseUri)
 //                                        .authorizationRequestRepository(repository)
 //                                )
@@ -70,13 +71,13 @@ public class WebSecurityConfiguration {
     }
 
 
-    // 箝撰ｸ・CORS ・､・・
+    // ⭐️ CORS 설정
     CorsConfigurationSource corsConfigurationSource() {
         return request -> {
             CorsConfiguration config = new CorsConfiguration();
             config.setAllowedHeaders(Collections.singletonList("*"));
             config.setAllowedMethods(Collections.singletonList("*"));
-            config.setAllowedOriginPatterns(Collections.singletonList("*")); // 箝撰ｸ・嵭溢圸﨑 origin
+            config.setAllowedOriginPatterns(Collections.singletonList("*")); // ⭐️ 허용할 origin
             config.setAllowCredentials(true);
             return config;
         };
