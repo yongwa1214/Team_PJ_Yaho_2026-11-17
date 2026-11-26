@@ -1,12 +1,14 @@
 package com.example.yaho.application.cart;
 
+import com.example.yaho.application.account.AccountRepository;
 import com.example.yaho.application.cart.model.CartGetRes;
 import com.example.yaho.application.cart.model.CartOptionDto;
 import com.example.yaho.application.cart.model.CartPostReq;
 import com.example.yaho.application.menu.MenuOptionRepository;
 import com.example.yaho.application.menu.MenuRepository;
 import com.example.yaho.application.store.StoreRepository;
-import com.example.yaho.application.account.AccountRepository;
+import com.example.yaho.configuration.exception.BusinessException;
+import com.example.yaho.configuration.exception.ErrorCode;
 import com.example.yaho.entity.cart.Cart;
 import com.example.yaho.entity.cart.CartOption;
 import com.example.yaho.entity.menu.Menu;
@@ -34,9 +36,6 @@ public class CartService {
 
     @Transactional
     public void saveCart(CartPostReq cartPostReq, Long userId) {
-        if (cartPostReq.getQuantity() == null || cartPostReq.getQuantity() < 1) {
-            throw new IllegalArgumentException("수량은 1 이상이어야 합니다.");
-        }
 
         Menu menu = menuRepository.findById(cartPostReq.getMenuId())
                 .orElseThrow(() -> new IllegalArgumentException("메뉴를 찾을 수 없습니다."));
@@ -58,23 +57,18 @@ public class CartService {
 
         Cart savedCart = cartRepository.save(cart);
 
-        if (cartPostReq.getOptions() == null || cartPostReq.getOptions().isEmpty()) {
+        if (cartPostReq.getOptions() == null) {
             return;
         }
 
         List<Long> optionIds = cartPostReq.getOptions().stream()
-                .map(optionId -> {
-                    if (optionId == null) {
-                        throw new IllegalArgumentException("옵션 ID는 비어 있을 수 없습니다.");
-                    }
-                    return optionId.longValue();
-                })
-                .collect(Collectors.toList());
+                .map(optionId -> optionId.longValue())
+                .toList();
+
         List<MenuOption> menuOptions = menuOptionRepository.findAllById(optionIds);
 
-        if (menuOptions.size() != optionIds.size()
-                || menuOptions.stream().anyMatch(option -> !option.getMenuId().equals(menu.getMenuId()))) {
-            throw new IllegalArgumentException("메뉴에 속하지 않는 옵션이 포함되어 있습니다.");
+        if (menuOptions.size() != optionIds.size()) {
+            throw new BusinessException(ErrorCode.INVALID_MENU_OPTION);
         }
 
         List<CartOption> cartOptions = menuOptions.stream()
