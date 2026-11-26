@@ -1,4 +1,4 @@
-package com.example.yaho.application.user.model;
+package com.example.yaho.application.account.model;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
