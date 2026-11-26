@@ -15,8 +15,8 @@ public class OrderController {
     private final OrderService orderService;
 
     @PostMapping
-    public ResponseEntity<Integer> insertOrder(@RequestBody OrderReq req) {
-        int result = orderService.insertOrder(req);
+    public ResponseEntity<?> insertOrder(@RequestBody OrderReq req) {
+        Long result = orderService.insertOrder(req);
         return ResponseEntity.ok(result);
     }
 }

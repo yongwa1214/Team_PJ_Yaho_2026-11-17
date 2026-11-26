@@ -1,6 +1,7 @@
 package com.example.yaho.application.order;
 
 import com.example.yaho.application.sse.SseService;
+import com.example.yaho.configuration.enumCode.model.sse.SseEventType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -15,23 +16,16 @@ public class OrderService {
     private final SseService sseService;
 
 
-    public int insertOrder(OrderReq req) {
-        int result = orderMapper.insertOrder(req);
-        if (result > 0) {
-            Map<String, Object> notification = new HashMap<>();
-            notification.put("storeId", req.getStoreId());
-            notification.put("userId", req.getUserId());
-            notification.put("storeName", req.getStoreName());
-            notification.put("totalPrice", req.getTotalPrice());
-            notification.put("fulfillmentType", req.getFulfillmentType());
-            notification.put("storeRequest", req.getStoreRequest());
+    public Long insertOrder(OrderReq req) {
+        Long orderId = orderMapper.insertOrder(req);
+
             sseService.sendNotification(
                     SseService.RecipientType.STORE,
                     req.getStoreId(),
-                    "new-order",
-                    notification
+                    SseEventType.NEW_ORDER,
+                    orderId
             );
-        }
-        return result;
+
+        return orderId;
     }
 }

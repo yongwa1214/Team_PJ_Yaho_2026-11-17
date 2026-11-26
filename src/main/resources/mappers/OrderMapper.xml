@@ -5,31 +5,32 @@
 
     <insert id="insertOrder">
         INSERT INTO public."order" (
-        store_id,
-        user_id,
-        store_name,
-        total_price,
-        fulfillment_type,
-        phone,
-        postcode,
-        address,
-        address_detail,
-        store_request,
-        point_amount
+            store_id,
+            user_id,
+            store_name,
+            total_price,
+            fulfillment_type,
+            phone,
+            postcode,
+            address,
+            address_detail,
+            store_request,
+            point_amount
         )
         VALUES (
-        #{storeId},
-        #{userId},
-        #{storeName},
-        #{totalPrice},
-        #{fulfillmentType},
-        #{phone},
-        #{postcode},
-        #{address},
-        #{addressDetail},
-        #{storeRequest},
-        #{pointAmount}
+            #{storeId},
+            #{userId},
+            #{storeName},
+            #{totalPrice},
+            #{fulfillmentType},
+            #{phone},
+            #{postcode},
+            #{address},
+            #{addressDetail},
+            #{storeRequest},
+            #{pointAmount}
         )
+        RETURNING order_id
     </insert>
 
 </mapper>

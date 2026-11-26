@@ -1,5 +1,6 @@
 package com.example.yaho.application.sse;
 
+import com.example.yaho.configuration.enumCode.model.sse.SseEventType;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -75,7 +76,7 @@ public class SseService {
             // 최초 연결이 성립했음을 프론트가 확인할 수 있도록 connected 이벤트를 보낸다.
             // 타입: 타입id
             emitter.send(SseEmitter.event()
-                    .name("connected")
+                    .name(SseEventType.CONNECTED.name())
                     .data(Map.of("recipientType", recipientType.name().toLowerCase(), "recipientId", recipientId)));
         } catch (IOException | IllegalStateException exception) {
             // 최초 이벤트 전송이 실패한 연결은 목록에서 제거하고 오류로 종료한다.
@@ -89,7 +90,7 @@ public class SseService {
      * 호출자가 지정한 이벤트 이름과 데이터를 수신 대상의 모든 활성 연결에 보낸다.
      * 신규 주문, 주문 수락, 거부, 취소 등 이벤트별 전송 로직을 공통으로 처리한다.
      */
-    public void sendNotification(RecipientType recipientType, Long recipientId, String eventName, Object data) {
+    public void sendNotification(RecipientType recipientType, Long recipientId, SseEventType eventType, Object data) {
         CopyOnWriteArrayList<SseEmitter> emitters = getEmitters(recipientType).get(recipientId);
         if (emitters == null) {
             return;
@@ -97,7 +98,9 @@ public class SseService {
 
         for (SseEmitter emitter : emitters) {
             try {
-                emitter.send(SseEmitter.event().name(eventName).data(data));
+                emitter.send(SseEmitter.event()
+                        .name(eventType.name())
+                        .data(data));
             } catch (IOException | IllegalStateException exception) {
                 // 전송에 실패한 emitter만 제거해 같은 대상의 다른 연결은 유지한다.
                 removeEmitter(recipientType, recipientId, emitter);
@@ -106,8 +109,9 @@ public class SseService {
         }
     }
 
-    // 유휴 연결이 끊기지 않도록 30초마다 매장과 사용자 연결에 heartbeat 이벤트를 보낸다.
-    @Scheduled(fixedRate = 30_000)
+    // heartbeat 관련
+    // 30초 마다 ping을 보냄
+    @Scheduled(fixedRate = HEARTBEAT_INTERVAL)
     public void sendHeartbeats() {
         sendHeartbeats(RecipientType.STORE, emittersByStore);
         sendHeartbeats(RecipientType.USER, emittersByUser);
@@ -119,7 +123,7 @@ public class SseService {
     ) {
         // heartbeat도 일반 알림과 동일한 공통 전송 메서드를 사용한다.
         emittersByRecipient.forEach((recipientId, emitters) ->
-                sendNotification(recipientType, recipientId, "heartbeat", Map.of("timestamp", Instant.now())));
+                sendNotification(recipientType, recipientId, SseEventType.HEARTBEAT, Map.of("timestamp", Instant.now())));
     }
 
     //분기 처리

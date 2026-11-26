@@ -33,6 +33,7 @@ public class SseController {
     @GetMapping(value = "/stores/{storeId}/connect"
             , produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter connectToStore(@PathVariable Long storeId) {
+        //TODO: store 검증 로그인한 유저id가 해당 가게가 맞는지 체크 해야함
 
         return sseService.subscribeToStore(storeId);
     }
