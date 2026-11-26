@@ -1,5 +1,6 @@
 package com.example.yaho.jwt;
 
+import com.example.yaho.configuration.enumCode.model.user.EnumUserRole;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -9,5 +10,5 @@ import lombok.RequiredArgsConstructor;
 public class JwtUserDetails {
 
     private final Long userId;
-    private final String role;
+    private final EnumUserRole role;
 }
