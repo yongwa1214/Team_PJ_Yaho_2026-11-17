@@ -1,16 +1,15 @@
-package com.example.yaho.application.user.model;
+package com.example.yaho.application.account.model;
 
 import com.example.yaho.configuration.enumCode.model.user.EnumUserRole;
 import com.example.yaho.entity.user.Users;
 import lombok.*;
-import org.apache.catalina.User;
 
 @Getter
 @Setter
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class UserResponseDto {
+public class AccountResponseDto {
     private Long userId;
     private EnumUserRole role;
     private String name;
@@ -20,8 +19,8 @@ public class UserResponseDto {
     private Boolean status;
     private String loginType;
 
-    public static UserResponseDto from(Users user){
-        return UserResponseDto.builder()
+    public static AccountResponseDto from(Users user){
+        return AccountResponseDto.builder()
                 .userId(user.getUserId())
                 .role(user.getRole())
                 .name(user.getName())

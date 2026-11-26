@@ -7,8 +7,6 @@ import com.example.yaho.application.menu.MenuOptionRepository;
 import com.example.yaho.application.menu.MenuRepository;
 import com.example.yaho.application.store.StoreRepository;
 import com.example.yaho.application.user.UserRepository;
-import com.example.yaho.configuration.exception.BusinessException;
-import com.example.yaho.configuration.exception.ErrorCode;
 import com.example.yaho.entity.cart.Cart;
 import com.example.yaho.entity.cart.CartOption;
 import com.example.yaho.entity.menu.Menu;
@@ -31,7 +29,7 @@ public class CartService {
     private final MenuRepository menuRepository;
     private final MenuOptionRepository menuOptionRepository;
     private final StoreRepository storeRepository;
-    private final UserRepository userRepository;
+    private final AccountRepository accountRepository;
 
 
     @Transactional
@@ -41,7 +39,7 @@ public class CartService {
                 .orElseThrow(() -> new IllegalArgumentException("메뉴를 찾을 수 없습니다."));
         Store store = storeRepository.findById(cartPostReq.getStoreId())
                 .orElseThrow(() -> new IllegalArgumentException("매장을 찾을 수 없습니다."));
-        Users user = userRepository.findById(userId)
+        Users user = accountRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다."));
 
         if (!menu.getStore().getStoreId().equals(store.getStoreId())) {

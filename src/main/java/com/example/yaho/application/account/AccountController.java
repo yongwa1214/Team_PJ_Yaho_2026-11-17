@@ -1,0 +1,80 @@
+package com.example.yaho.application.account;
+
+import com.example.yaho.application.account.model.LoginRequestDto;
+import com.example.yaho.application.account.model.LoginResponseDto;
+import com.example.yaho.application.account.model.SignupRequestDto;
+import com.example.yaho.application.account.model.AccountResponseDto;
+import com.example.yaho.jwt.JwtProvider;
+import com.example.yaho.jwt.JwtUserDetails;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/accounts")
+@RequiredArgsConstructor
+public class AccountController {
+
+    private final AccountService accountService;
+    private final JwtProvider jwtProvider;
+
+    /*로그인
+    * 회원가입, 로그인기능, 로그아웃, 엑세스토큰 재발행인데 리프레쉬토큰이 유효할때만
+    * 회원가입할때 사장이랑 유저 구분하기
+    * 백앤드 : User, OWNER
+    * db저장값 : "01", "02"
+    * 프론트 : 사장, 유저
+
+
+    *로그인
+    * 유저 로그인하면 넘어오는 값이 필요.
+    * 이메일 벨리데이션
+    * 벨리데이션 거는데 일반적인 비밀번호 설정에 다 포함
+    * 전화번호 길이설정 숫자에 ㄷ
+    * 벨리데이션 앞에 3자 4자 그리고 2번째는통상적인거 3번째 4자리 고정
+
+    *내정보
+    * 보기, 수정, 비밀번호 변경
+    * 엑세스 토큰 검증하기
+    * 내정보보기 (마이페이지)
+
+     */
+
+    @GetMapping("")
+
+    @PostMapping("/login-detail")
+    public ResponseEntity<AccountResponseDto> loginDetail(
+            @RequestBody LoginRequestDto requestDto,
+            HttpServletResponse response
+    ) {
+        AccountResponseDto responseDto = accountService.loginDetail(requestDto, response);
+        return ResponseEntity.ok(responseDto);
+    }
+
+    @GetMapping("/me/detail")
+    public ResponseEntity<?> getMyInfoDetail(@AuthenticationPrincipal JwtUserDetails jwtUserDetails){
+        return ResponseEntity.ok(accountService.getMyInfo(jwtUserDetails.getUserId()));
+    }
+
+    @PostMapping("/sign-up")
+    @Valid
+    public  ResponseEntity<?> signup(@RequestBody SignupRequestDto requestDto){
+        accountService.signup(requestDto);
+        return ResponseEntity.ok().build();
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<?> getMyInfo(@AuthenticationPrincipal JwtUserDetails userDetails){
+        return ResponseEntity.ok(userDetails.getUserId());
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<?> login(@RequestBody LoginRequestDto requestDto, HttpServletResponse response) {
+        LoginResponseDto loginUser = accountService.login(requestDto, response);
+
+        return ResponseEntity.ok(loginUser);
+    }
+}
