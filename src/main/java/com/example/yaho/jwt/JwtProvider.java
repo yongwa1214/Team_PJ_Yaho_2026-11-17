@@ -1,7 +1,8 @@
 package com.example.yaho.jwt;
 
 import com.example.yaho.configuration.constants.ConstJwt;
-import com.fasterxml.jackson.core.JsonProcessingException;
+
+import tools.jackson.core.JacksonException;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
@@ -13,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.server.ResponseStatusException;
+import tools.jackson.databind.ObjectMapper;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
@@ -24,6 +26,7 @@ public class JwtProvider {
 
     private final ConstJwt constJwt;
     private SecretKey secretKey;
+    private ObjectMapper objectMapper;
 
     @PostConstruct
     public void init() {
@@ -49,7 +52,7 @@ public class JwtProvider {
                 .issuedAt(now)
                 .expiration(expiry)
                 .signWith(secretKey)
-                .claim("userId", jwtUserDetails.getUserId())
+                .claim(constJwt.getClaimKey(), makeClaimByUserToJson(jwtUserDetails))
                 .compact();
     }
 
@@ -106,8 +109,9 @@ public class JwtProvider {
 
     private String makeClaimByUserToJson(JwtUserDetails jwtUserDetails) {
         try {
-            return objectMapper.writeValueAsString(jwtUser);
-        } catch (JsonProcessingException e){
+            return objectMapper.writeValueAsString(jwtUserDetails);
+            //TODO: 아래 런타임에러는 추후에 고칠것
+        } catch (JacksonException e){
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "토큰 생성 에러 발생" );
         }
     }
