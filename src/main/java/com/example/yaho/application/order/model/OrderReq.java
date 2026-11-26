@@ -1,4 +1,4 @@
- package com.example.yaho.application.order;
+ package com.example.yaho.application.order.model;
 
     public class OrderReq {
 
