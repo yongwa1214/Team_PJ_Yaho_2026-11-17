@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 
 @Getter
 @AllArgsConstructor
+
 public class JwtUserDetails {
 
     private final Long userId;
