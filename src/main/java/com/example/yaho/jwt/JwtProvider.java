@@ -1,6 +1,8 @@
 package com.example.yaho.jwt;
 
 import com.example.yaho.configuration.constants.ConstJwt;
+
+import tools.jackson.core.JacksonException;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
@@ -8,8 +10,10 @@ import jakarta.annotation.PostConstruct;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
-import org.springframework.util.StringUtils;
+import org.springframework.web.server.ResponseStatusException;
+import tools.jackson.databind.ObjectMapper;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
@@ -21,6 +25,7 @@ public class JwtProvider {
 
     private final ConstJwt constJwt;
     private SecretKey secretKey;
+    private ObjectMapper objectMapper;
 
     @PostConstruct
     public void init() {
@@ -29,23 +34,24 @@ public class JwtProvider {
         );
     }
 
-    public String createAccessToken(String subject) {
-        return createToken(subject, constJwt.getAccessTokenValidityMilliseconds());
+    public String createAccessToken(JwtUserDetails  jwtUserDetails) {
+        return createToken(jwtUserDetails, constJwt.getAccessTokenValidityMilliseconds());
     }
 
-    public String createRefreshToken(String subject) {
-        return createToken(subject, constJwt.getRefreshTokenValidityMilliseconds());
+    public String createRefreshToken(JwtUserDetails  jwtUserDetails) {
+        return createToken(jwtUserDetails, constJwt.getRefreshTokenValidityMilliseconds());
     }
 
-    public String createToken(String subject, long expirationMillis) {
+    public String createToken(JwtUserDetails  jwtUserDetails, long expirationMillis) {
         Date now = new Date();
         Date expiry = new Date(now.getTime() + expirationMillis);
 
         return Jwts.builder()
-                .subject(subject)
+                //.subject(subject)
                 .issuedAt(now)
                 .expiration(expiry)
                 .signWith(secretKey)
+                .claim(constJwt.getClaimKey(), makeClaimByUserToJson(jwtUserDetails))
                 .compact();
     }
 
@@ -99,4 +105,13 @@ public class JwtProvider {
         return cookie;
     }
 
+
+    private String makeClaimByUserToJson(JwtUserDetails jwtUserDetails) {
+        try {
+            return objectMapper.writeValueAsString(jwtUserDetails);
+            //TODO: 아래 런타임에러는 추후에 고칠것
+        } catch (JacksonException e){
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "토큰 생성 에러 발생" );
+        }
+    }
 }

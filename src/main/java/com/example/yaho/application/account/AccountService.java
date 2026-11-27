@@ -7,6 +7,7 @@ import com.example.yaho.application.account.model.AccountResponseDto;
 import com.example.yaho.configuration.enumCode.model.user.EnumUserRole;
 import com.example.yaho.entity.user.Users;
 import com.example.yaho.jwt.JwtProvider;
+import com.example.yaho.jwt.JwtUserDetails;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.AllArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -25,6 +26,7 @@ public class AccountService {
     // 새로 추가: 상세 유저 정보(AccountResponseDto)를 반환하는 로그인 메서드
     public AccountResponseDto loginDetail(LoginRequestDto requestDto, HttpServletResponse response) {
         Users user = accountMapper.findByEmail(requestDto.getEmail());
+        JwtUserDetails jwtUserDetails = new JwtUserDetails(user.getUserId(),user.getRole());
 
         if (user == null) {
             throw new IllegalArgumentException("존재하지 않는 이메일입니다.");
@@ -39,8 +41,8 @@ public class AccountService {
         }
 
         String subject = String.valueOf(user.getUserId());
-        String accessToken = jwtProvider.createAccessToken(subject);
-        String refreshToken = jwtProvider.createRefreshToken(subject);
+        String accessToken = jwtProvider.createAccessToken(jwtUserDetails);
+        String refreshToken = jwtProvider.createRefreshToken(jwtUserDetails);
 
         response.addCookie(jwtProvider.createAccessTokenCookie(accessToken));
         response.addCookie(jwtProvider.createRefreshTokenCookie(refreshToken));
@@ -87,6 +89,7 @@ public class AccountService {
 
     public LoginResponseDto login(LoginRequestDto requestDto, HttpServletResponse response) {
         Users user = accountMapper.findByEmail(requestDto.getEmail());
+        JwtUserDetails jwtUserDetails = new JwtUserDetails(user.getUserId(), user.getRole());
 
         if (user == null) {
             throw new IllegalArgumentException("존재하지 않는 이메일입니다.");
@@ -101,8 +104,8 @@ public class AccountService {
         }
 
         String subject = String.valueOf(user.getUserId());
-        String accessToken = jwtProvider.createAccessToken(subject);
-        String refreshToken = jwtProvider.createRefreshToken(subject);
+        String accessToken = jwtProvider.createAccessToken(jwtUserDetails);
+        String refreshToken = jwtProvider.createRefreshToken(jwtUserDetails);
 
         response.addCookie(jwtProvider.createAccessTokenCookie(accessToken));
         response.addCookie(jwtProvider.createRefreshTokenCookie(refreshToken));
