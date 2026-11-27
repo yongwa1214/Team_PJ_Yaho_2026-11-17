@@ -1,12 +1,12 @@
 package com.example.yaho.application.cart;
 
-import com.example.yaho.application.account.AccountRepository;
 import com.example.yaho.application.cart.model.CartGetRes;
 import com.example.yaho.application.cart.model.CartOptionDto;
 import com.example.yaho.application.cart.model.CartPostReq;
 import com.example.yaho.application.cart.model.CartPutReq;
 import com.example.yaho.application.menu.MenuOptionRepository;
 import com.example.yaho.application.menu.MenuRepository;
+import com.example.yaho.application.user.UserRepository;
 import com.example.yaho.configuration.enumCode.model.user.EnumUserRole;
 import com.example.yaho.configuration.exception.BusinessException;
 import com.example.yaho.configuration.exception.ErrorCode;
@@ -31,7 +31,7 @@ public class CartService {
     private final CartOptionRepository cartOptionRepository;
     private final MenuRepository menuRepository;
     private final MenuOptionRepository menuOptionRepository;
-    private final AccountRepository accountRepository;
+    private final UserRepository userRepository;
 
 
     @Transactional
@@ -46,7 +46,7 @@ public class CartService {
             throw new IllegalArgumentException("메뉴와 매장 정보가 일치하지 않습니다.");
         }
 
-        Users user = accountRepository.findById(jwtUserDetails.getUserId())
+        Users user = userRepository.findById(jwtUserDetails.getUserId())
                 .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다."));
 
         boolean hasCartForDifferentStore = cartRepository
