@@ -3,7 +3,7 @@ package com.example.yaho.application.store;
 import com.example.yaho.application.store.model.GetStoreSearchReq;
 import com.example.yaho.application.store.model.PostStoreReq;
 import com.example.yaho.application.store.model.PostStoreEventReq;
-import com.example.yaho.application.account.AccountRepository;
+import com.example.yaho.application.user.UserRepository;
 import com.example.yaho.entity.Address;
 import com.example.yaho.entity.store.Store;
 import com.example.yaho.entity.user.Users;
@@ -18,7 +18,7 @@ import java.util.Map;
 public class StoreService {
 
     private final StoreRepository storeRepository;
-    private final AccountRepository accountRepository;
+    private final UserRepository accountRepository;
     private final StoreMapper storeMapper;
 
     // 음식점 등록
