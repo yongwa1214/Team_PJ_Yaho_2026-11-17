@@ -1,30 +1,81 @@
-package com.example.yaho.application.account;
+package com.example.yaho.application.user;
 
-import com.example.yaho.application.account.model.LoginRequestDto;
-import com.example.yaho.application.account.model.LoginResponseDto;
-import com.example.yaho.application.account.model.SignupRequestDto;
-import com.example.yaho.application.account.model.AccountResponseDto;
+import com.example.yaho.application.user.model.*;
+import com.example.yaho.configuration.constants.ConstJwt;
 import com.example.yaho.entity.user.Users;
 import com.example.yaho.configuration.jwt.JwtProvider;
 import com.example.yaho.configuration.jwt.JwtUserDetails;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.constraints.Email;
 import lombok.AllArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @AllArgsConstructor
-public class AccountService {
-    private final AccountMapper accountMapper;
-    private final AccountRepository accountRepository;
+public class UserService {
+    private final UserMapper userMapper;
+    private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtProvider jwtProvider;
+    private final ConstJwt constJwt;
+
+    public void logout(HttpServletResponse response){
+        Cookie expiredAccessCookie = new Cookie(constJwt.getAccessTokenCookieName(), "");
+        expiredAccessCookie.setPath(constJwt.getAccessTokenCookiePath());
+        expiredAccessCookie.setMaxAge(0);
+        expiredAccessCookie.setHttpOnly(true);
+
+        Cookie expiredRefreshCookie = new Cookie(constJwt.getRefreshTokenCookieName(), "");
+        expiredRefreshCookie.setPath(constJwt.getRefreshTokenCookiePath());
+        expiredRefreshCookie.setMaxAge(0);
+        expiredRefreshCookie.setHttpOnly(true);
+
+        response.addCookie(expiredAccessCookie);
+        response.addCookie(expiredRefreshCookie);
+    }
+
+    public void reissue(HttpServletRequest request, HttpServletResponse response){
+        String refreshToken = extractRefreshToken(request);
+
+        if (refreshToken == null || !jwtProvider.validateToken(refreshToken)) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "유효하지 않은 리프레시 토큰입니다.");
+        }
+
+        JwtUserDetails userDetails = jwtProvider.getUserDetails(refreshToken);
+        String newAccessToken = jwtProvider.createAccessToken(userDetails);
+        Cookie accessTokenCookie = jwtProvider.createAccessTokenCookie(newAccessToken);
+        response.addCookie(accessTokenCookie);
+    }
+
+    private String extractRefreshToken(HttpServletRequest request){
+        Cookie[] cookies = request.getCookies();
+        if (cookies == null) {
+            return null;
+        }
+        for (Cookie cookie : cookies) {
+            if (constJwt.getRefreshTokenCookieName().equals(cookie.getName())){
+                return cookie.getValue();
+            }
+        }
+        return null;
+    }
+
+    public String checkEmailDuplication(String email) {
+        return userMapper.existsByEmail(email) > 0 ? "중복" : "사용가능";
+    }
 
     // 기존 login(...) 메서드는 그대로 유지
 
     // 새로 추가: 상세 유저 정보(AccountResponseDto)를 반환하는 로그인 메서드
     public AccountResponseDto loginDetail(LoginRequestDto requestDto, HttpServletResponse response) {
-        Users user = accountMapper.findByEmail(requestDto.getEmail());
+        Users user = userMapper.findByEmail(requestDto.getEmail());
         JwtUserDetails jwtUserDetails = new JwtUserDetails(user.getUserId(),user.getRole());
 
         if (user == null) {
@@ -50,7 +101,7 @@ public class AccountService {
     }
 
     public AccountResponseDto getMyInfo(Long userId){
-        Users user = accountMapper.findById(userId);
+        Users user = userMapper.findById(userId);
         if(user == null){
             throw new IllegalArgumentException("존재하지 않는 사용자입니다.");
         }
@@ -58,7 +109,7 @@ public class AccountService {
     }
 
     public void signup(SignupRequestDto requestDto){
-        if (accountMapper.findByEmail(requestDto.getEmail()) != null) {
+        if (userMapper.findByEmail(requestDto.getEmail()) != null) {
             throw new IllegalArgumentException("이미 가입된 이메일입니다");
         }
 
@@ -83,11 +134,11 @@ public class AccountService {
                 .loginType("local")
                 .build();
         //accountMapper.insertUser(user);
-        accountRepository.save(user);
+        userRepository.save(user);
     }
 
     public LoginResponseDto login(LoginRequestDto requestDto, HttpServletResponse response) {
-        Users user = accountMapper.findByEmail(requestDto.getEmail());
+        Users user = userMapper.findByEmail(requestDto.getEmail());
         JwtUserDetails jwtUserDetails = new JwtUserDetails(user.getUserId(), user.getRole());
 
         if (user == null) {

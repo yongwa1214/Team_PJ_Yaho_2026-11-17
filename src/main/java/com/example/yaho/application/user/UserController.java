@@ -1,24 +1,23 @@
-package com.example.yaho.application.account;
+package com.example.yaho.application.user;
 
-import com.example.yaho.application.account.model.LoginRequestDto;
-import com.example.yaho.application.account.model.LoginResponseDto;
-import com.example.yaho.application.account.model.SignupRequestDto;
-import com.example.yaho.application.account.model.AccountResponseDto;
+import com.example.yaho.application.user.model.*;
 import com.example.yaho.configuration.jwt.JwtProvider;
 import com.example.yaho.configuration.jwt.JwtUserDetails;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/accounts")
+@RequestMapping("/users")
 @RequiredArgsConstructor
-public class AccountController {
+public class UserController {
 
-    private final AccountService accountService;
+    private final UserService userService;
     private final JwtProvider jwtProvider;
 
     /*로그인
@@ -41,28 +40,48 @@ public class AccountController {
     * 엑세스 토큰 검증하기
     * 내정보보기 (마이페이지)
 
-     */
+    */
 
-    @GetMapping("")
+    @DeleteMapping("/logout")
+    public ResponseEntity<?> logout(HttpServletResponse response) {
+        userService.logout(response);
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/reissue")
+    public ResponseEntity<?> reissue(
+        HttpServletRequest request,
+        HttpServletResponse response
+    ){
+        userService.reissue(request,response);
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/email-duplication")
+    public ResponseEntity<?> checkEmailDuplication(@RequestBody EmailDuplicationRequestDto requestDto) {
+        String status = userService.checkEmailDuplication(requestDto.getEmail());
+        EmailDuplicationResponseDto responseDto = new EmailDuplicationResponseDto(status);
+        return ResponseEntity.ok(responseDto);
+    }
 
     @PostMapping("/login-detail")
     public ResponseEntity<AccountResponseDto> loginDetail(
             @RequestBody LoginRequestDto requestDto,
             HttpServletResponse response
     ) {
-        AccountResponseDto responseDto = accountService.loginDetail(requestDto, response);
+        AccountResponseDto responseDto = userService.loginDetail(requestDto, response);
         return ResponseEntity.ok(responseDto);
     }
 
     @GetMapping("/me/detail")
     public ResponseEntity<?> getMyInfoDetail(@AuthenticationPrincipal JwtUserDetails jwtUserDetails){
-        return ResponseEntity.ok(accountService.getMyInfo(jwtUserDetails.getUserId()));
+        return ResponseEntity.ok(userService.getMyInfo(jwtUserDetails.getUserId()));
     }
 
     @PostMapping("/sign-up")
     @Valid
     public  ResponseEntity<?> signup(@RequestBody SignupRequestDto requestDto){
-        accountService.signup(requestDto);
+        userService.signup(requestDto);
         return ResponseEntity.ok().build();
     }
 
@@ -73,7 +92,7 @@ public class AccountController {
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequestDto requestDto, HttpServletResponse response) {
-        LoginResponseDto loginUser = accountService.login(requestDto, response);
+        LoginResponseDto loginUser = userService.login(requestDto, response);
 
         return ResponseEntity.ok(loginUser);
     }

@@ -1,4 +1,4 @@
-package com.example.yaho.application.account.model;
+package com.example.yaho.application.user.model;
 
 import com.example.yaho.configuration.enumCode.model.user.EnumUserRole;
 import lombok.AllArgsConstructor;
