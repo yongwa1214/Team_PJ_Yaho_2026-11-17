@@ -1,4 +1,4 @@
-package com.example.yaho.jwt;
+package com.example.yaho.configuration.jwt;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -28,8 +28,7 @@ public class TokenAuthenticationFilter extends OncePerRequestFilter {
         String token = jwtProvider.resolveToken(request);
 
         if (StringUtils.hasText(token) && jwtProvider.validateToken(token)) {
-            Long userId = Long.valueOf(jwtProvider.getSubject(token));
-            JwtUserDetails userDetails = new JwtUserDetails(userId, null);
+            JwtUserDetails userDetails = jwtProvider.getUserDetails(token);
             UsernamePasswordAuthenticationToken authentication =
                     new UsernamePasswordAuthenticationToken(
                             userDetails,

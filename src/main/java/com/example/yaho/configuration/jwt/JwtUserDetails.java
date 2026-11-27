@@ -1,4 +1,4 @@
-package com.example.yaho.jwt;
+package com.example.yaho.configuration.jwt;
 
 import com.example.yaho.configuration.enumCode.model.user.EnumUserRole;
 import lombok.AllArgsConstructor;

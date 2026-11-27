@@ -13,7 +13,7 @@ constants:
   jwt: # jwt 관련은 여기 밑에 작성. 인덴트 지킬 것
     issuer: ${JWT_ISSUER} # 토큰 발행자
     bearer-format: JWT
-    claim-key: ${JWT_CLAIMKEY}
+    claim-key: ${JWT_CLAIM_KEY}
     secret-key: ${JWT_SECRET_KEY}
 
     access-token-cookie-name: access-token

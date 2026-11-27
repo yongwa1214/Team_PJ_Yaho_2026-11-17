@@ -1,37 +1,35 @@
-package com.example.yaho.jwt;
+package com.example.yaho.configuration.jwt;
 
 import com.example.yaho.configuration.constants.ConstJwt;
 
+import io.jsonwebtoken.io.Decoders;
 import tools.jackson.core.JacksonException;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
-import jakarta.annotation.PostConstruct;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
-import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.ObjectMapper;
 
+
 import javax.crypto.SecretKey;
-import java.nio.charset.StandardCharsets;
 import java.util.Date;
 
 @Component
-@RequiredArgsConstructor
 public class JwtProvider {
 
     private final ConstJwt constJwt;
     private SecretKey secretKey;
-    private ObjectMapper objectMapper;
+    private final ObjectMapper objectMapper;
 
-    @PostConstruct
-    public void init() {
-        this.secretKey = Keys.hmacShaKeyFor(
-                constJwt.getSecretKey().getBytes(StandardCharsets.UTF_8)
-        );
+
+    public JwtProvider(ObjectMapper objectMapper, ConstJwt constJwt) {
+        this.objectMapper = objectMapper;
+        this.constJwt = constJwt;
+        this.secretKey = Keys.hmacShaKeyFor(Decoders.BASE64.decode(constJwt.getSecretKey()));
     }
 
     public String createAccessToken(JwtUserDetails  jwtUserDetails) {
@@ -47,11 +45,19 @@ public class JwtProvider {
         Date expiry = new Date(now.getTime() + expirationMillis);
 
         return Jwts.builder()
+                //header
+                .header().type(constJwt.getBearerFormat())
+                .and()
+
+                //payload
+                .issuer(constJwt.getIssuer())
                 //.subject(subject)
                 .issuedAt(now)
                 .expiration(expiry)
-                .signWith(secretKey)
                 .claim(constJwt.getClaimKey(), makeClaimByUserToJson(jwtUserDetails))
+
+                //signature
+                .signWith(secretKey)
                 .compact();
     }
 
@@ -72,8 +78,14 @@ public class JwtProvider {
         }
     }
 
-    public String getSubject(String token) {
-        return parseClaims(token).getSubject();
+    // jwt claim을 역직렬화
+    public JwtUserDetails getUserDetails(String token) {
+        String userDetailsJson = parseClaims(token).get(constJwt.getClaimKey(), String.class);
+        try {
+            return objectMapper.readValue(userDetailsJson, JwtUserDetails.class);
+        } catch (JacksonException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid user details claim", e);
+        }
     }
 
     public String resolveToken(HttpServletRequest request) {

@@ -1,10 +1,8 @@
 package com.example.yaho.configuration.security;
 
-import com.example.yaho.configuration.enumCode.model.user.EnumUserRole;
-import com.example.yaho.jwt.TokenAuthenticationFilter;
+import com.example.yaho.configuration.jwt.TokenAuthenticationFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.*;
-import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
