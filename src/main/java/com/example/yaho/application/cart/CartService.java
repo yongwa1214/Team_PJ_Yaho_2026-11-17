@@ -1,6 +1,6 @@
 package com.example.yaho.application.cart;
 
-import com.example.yaho.application.account.AccountRepository;
+import com.example.yaho.application.user.UserRepository;
 import com.example.yaho.application.cart.model.CartGetRes;
 import com.example.yaho.application.cart.model.CartOptionDto;
 import com.example.yaho.application.cart.model.CartPostReq;
@@ -31,7 +31,7 @@ public class CartService {
     private final MenuRepository menuRepository;
     private final MenuOptionRepository menuOptionRepository;
     private final StoreRepository storeRepository;
-    private final AccountRepository accountRepository;
+    private final UserRepository accountRepository;
 
 
     @Transactional

@@ -1,11 +1,15 @@
-package com.example.yaho.application.account;
+package com.example.yaho.application.user;
 
 import com.example.yaho.entity.user.Users;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 
 
 @Mapper
-public interface AccountMapper {
+public interface UserMapper {
+
+    int existsByEmail(@Param("email") String email);
+
     Users findById(Long userId);
 
     int insertUser (Users user);

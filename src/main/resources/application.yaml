@@ -22,7 +22,7 @@ constants:
     access-token-validity-milliseconds: 900_000 # 15분 (ms)
 
     refresh-token-cookie-name: refresh-token
-    refresh-token-cookie-path: ??? # 재발급 url
+    refresh-token-cookie-path: /api/v1/yaho/users/reissue # 재발급 url
     refresh-token-cookie-validity-seconds: 1_296_000 # 15일 (s)
     refresh-token-validity-milliseconds: 1_296_000_000 # 15일 (ms)
 
