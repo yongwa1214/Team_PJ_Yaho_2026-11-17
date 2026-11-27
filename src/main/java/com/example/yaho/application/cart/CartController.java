@@ -2,11 +2,12 @@ package com.example.yaho.application.cart;
 
 import com.example.yaho.application.cart.model.CartGetRes;
 import com.example.yaho.application.cart.model.CartPostReq;
+import com.example.yaho.application.cart.model.CartPutReq;
+import com.example.yaho.configuration.jwt.JwtUserDetails;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -19,36 +20,36 @@ public class CartController {
     private final CartService cartService;
 
     @PostMapping
-    public ResponseEntity<?> saveCart(@RequestBody @Valid CartPostReq cartPostReq) {
-        cartService.saveCart(cartPostReq, 1L);
+    public ResponseEntity<?> saveCart(@RequestBody @Valid CartPostReq cartPostReq
+                                    , @AuthenticationPrincipal JwtUserDetails jwtUserDetails) {
+        cartService.saveCart(cartPostReq, jwtUserDetails);
         return ResponseEntity.ok().build();
     }
 
     @GetMapping
-    public ResponseEntity<?> findCart() {
-        List<CartGetRes> result = cartService.findCart(1L);
+    public ResponseEntity<?> findCart(@AuthenticationPrincipal JwtUserDetails jwtUserDetails) {
+        List<CartGetRes> result = cartService.findCart(jwtUserDetails);
         return ResponseEntity.ok(result);
     }
 
 
     @PutMapping
-    public ResponseEntity<?> updateCart(
-            @RequestParam Long cartId,
-            @RequestParam Integer quantity
-    ) {
-        cartService.updateCart(cartId, quantity, 1L);
+    public ResponseEntity<?> updateCart(@RequestBody @Valid CartPutReq cartPutReq
+                                      , @AuthenticationPrincipal JwtUserDetails jwtUserDetails) {
+        cartService.updateCart(cartPutReq, jwtUserDetails.getUserId());
         return ResponseEntity.ok().build();
     }
 
     @DeleteMapping
-    public ResponseEntity<?> deleteCart() {
-        cartService.deleteAllCart(1L);
+    public ResponseEntity<?> deleteCart(@AuthenticationPrincipal JwtUserDetails jwtUserDetails) {
+        cartService.deleteAllCart(jwtUserDetails.getUserId());
         return ResponseEntity.ok().build();
     }
 
     @DeleteMapping("/{cartId}")
-    public ResponseEntity<?> deleteCart(@PathVariable Long cartId) {
-        cartService.deleteCart(cartId, 1L);
+    public ResponseEntity<?> deleteCart(@PathVariable Long cartId
+                                      , @AuthenticationPrincipal JwtUserDetails jwtUserDetails) {
+        cartService.deleteCart(cartId, jwtUserDetails.getUserId());
         return ResponseEntity.ok().build();
     }
 }
