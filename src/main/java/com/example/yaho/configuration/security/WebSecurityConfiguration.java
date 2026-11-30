@@ -17,6 +17,8 @@ import java.util.Collections;
 /*
 @Configuration - bean 등록, Bean 메소드가 있다.
 Bean 메소드는 무조건 싱글톤으로 처리된다.
+
+이 클래스 건드리지 마세요
  */
 @Configuration
 @RequiredArgsConstructor
