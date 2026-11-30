@@ -3,13 +3,13 @@ package com.example.yaho.application.menu;
 import com.example.yaho.application.menu.model.MenuOptionsResponse;
 import com.example.yaho.application.menu.model.StoreMenusResponse;
 import com.example.yaho.application.store.StoreRepository;
+import com.example.yaho.configuration.enumCode.model.user.EnumUserRole;
 import com.example.yaho.configuration.exception.BusinessException;
 import com.example.yaho.configuration.exception.ErrorCode;
 import com.example.yaho.entity.menu.Menu;
 import com.example.yaho.entity.menu.MenuOption;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Comparator;
 import java.util.List;
@@ -23,13 +23,17 @@ public class MenuService {
     private final MenuOptionRepository menuOptionRepository;
     private final StoreRepository storeRepository;
 
-    @Transactional(readOnly = true)
-    public StoreMenusResponse getStoreMenus(Long storeId) {
+    public StoreMenusResponse getStoreMenus(Long storeId, EnumUserRole role) {
         if (!storeRepository.existsById(storeId)) {
             throw new BusinessException(ErrorCode.STORE_NOT_FOUND);
         }
 
-        List<StoreMenusResponse.MenuSummary> menus = menuRepository.findVisibleAndAvailableByStoreId(storeId)
+        boolean isOwner = EnumUserRole.OWNER.equals(role);
+        List<Menu> menuList = isOwner
+                ? menuRepository.findAllByStoreId(storeId)
+                : menuRepository.findVisibleAndAvailableByStoreId(storeId);
+
+        List<StoreMenusResponse.MenuSummary> menus = menuList
                 .stream()
                 .map(menu -> new StoreMenusResponse.MenuSummary(
                         menu.getMenuId(),
@@ -37,16 +41,19 @@ public class MenuService {
                         menu.getMenuDescription(),
                         menu.getPrice(),
                         menu.getTaxPrice(),
-                        menu.getMenuImage()
+                        menu.getMenuImage(),
+                        isOwner ? menu.isSoldOut() : null,
+                        isOwner ? menu.isHide() : null
                 ))
                 .toList();
 
         return new StoreMenusResponse(storeId, menus);
     }
 
-    @Transactional(readOnly = true)
-    public MenuOptionsResponse getMenuOptions(Long menuId) {
-        Menu menu = menuRepository.findVisibleAndAvailableByMenuId(menuId)
+    public MenuOptionsResponse getMenuOptions(Long menuId, EnumUserRole role) {
+        Menu menu = (EnumUserRole.OWNER.equals(role)
+                ? menuRepository.findByMenuId(menuId)
+                : menuRepository.findVisibleAndAvailableByMenuId(menuId))
                 .orElseThrow(() -> new BusinessException(ErrorCode.MENU_NOT_FOUND));
 
         List<MenuOption> options = menuOptionRepository.findAllWithParentByMenuId(menuId);
@@ -84,6 +91,7 @@ public class MenuService {
                 menu.getTaxPrice(),
                 menu.getMenuImage(),
                 menu.isSoldOut(),
+                EnumUserRole.OWNER.equals(role) ? menu.isHide() : null,
                 roots
         );
     }

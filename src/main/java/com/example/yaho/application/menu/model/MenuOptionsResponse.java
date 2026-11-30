@@ -1,5 +1,7 @@
 package com.example.yaho.application.menu.model;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import java.util.List;
 
 public record MenuOptionsResponse(
@@ -10,6 +12,7 @@ public record MenuOptionsResponse(
         Integer taxPrice,
         String menuImage,
         boolean soldOut,
+        @JsonInclude(JsonInclude.Include.NON_NULL) Boolean isHide,
         List<MenuOptionItem> options
 ) {
     public record MenuOptionItem(
