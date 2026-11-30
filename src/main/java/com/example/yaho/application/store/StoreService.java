@@ -3,6 +3,7 @@ package com.example.yaho.application.store;
 import com.example.yaho.application.store.model.GetStoreSearchReq;
 import com.example.yaho.application.store.model.PostStoreReq;
 import com.example.yaho.application.store.model.PostStoreEventReq;
+import com.example.yaho.application.store.model.PatchStoreOpenReq;
 import com.example.yaho.application.user.UserRepository;
 import com.example.yaho.entity.Address;
 import com.example.yaho.entity.store.Store;
@@ -138,6 +139,40 @@ public class StoreService {
                 .favoritesCount(existingStore.getFavoritesCount())
                 .storeScore(existingStore.getStoreScore())
                 .isOpen(existingStore.isOpen())
+                .isPickup(existingStore.isPickup())
+                .isCheck(existingStore.getIsCheck())
+                .build();
+
+        storeRepository.save(updatedStore);
+    }
+
+    // 가게 영업 상태 변경 (ON/OFF)
+    public void updateStoreOpen(PatchStoreOpenReq req, Long userId) {
+
+        if (req.getIsOpen() == null) {
+            throw new IllegalArgumentException("영업 상태를 입력해주세요.");
+        }
+
+        Store existingStore = storeRepository.findByUser_UserId(userId)
+                .orElseThrow(() -> new IllegalArgumentException("가게 정보가 없습니다."));
+
+        Store updatedStore = Store.builder()
+                .storeId(existingStore.getStoreId())
+                .user(existingStore.getUser())
+                .storeName(existingStore.getStoreName())
+                .storeDescription(existingStore.getStoreDescription())
+                .event(existingStore.getEvent())
+                .storePhone(existingStore.getStorePhone())
+                .address(existingStore.getAddress())
+                .openHours(existingStore.getOpenHours())
+                .closeHours(existingStore.getCloseHours())
+                .minOrderPrice(existingStore.getMinOrderPrice())
+                .deliveryFee(existingStore.getDeliveryFee())
+                .storeImage(existingStore.getStoreImage())
+                .licenseNum(existingStore.getLicenseNum())
+                .favoritesCount(existingStore.getFavoritesCount())
+                .storeScore(existingStore.getStoreScore())
+                .isOpen(req.getIsOpen())
                 .isPickup(existingStore.isPickup())
                 .isCheck(existingStore.getIsCheck())
                 .build();

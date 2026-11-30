@@ -3,6 +3,7 @@ package com.example.yaho.application.store;
 import com.example.yaho.application.store.model.GetStoreSearchReq;
 import com.example.yaho.application.store.model.PostStoreReq;
 import com.example.yaho.application.store.model.PostStoreEventReq;
+import com.example.yaho.application.store.model.PatchStoreOpenReq;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -57,6 +58,16 @@ public class StoreController {
             @RequestBody PostStoreEventReq req) {
 
         storeService.updateStoreEvent(req, 1L);
+        return ResponseEntity.ok().build();
+    }
+
+    // 가게 영업 상태 변경 (ON/OFF)
+    // TODO: 로그인 인증 필요
+    @PatchMapping("/event")
+    public ResponseEntity<?> updateStoreOpen(
+            @RequestBody PatchStoreOpenReq req) {
+
+        storeService.updateStoreOpen(req, 1L);
         return ResponseEntity.ok().build();
     }
 
