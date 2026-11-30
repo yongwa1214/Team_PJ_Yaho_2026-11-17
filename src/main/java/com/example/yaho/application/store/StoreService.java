@@ -115,6 +115,36 @@ public class StoreService {
         storeRepository.save(updatedStore);
     }
 
+    // 이벤트 수정
+    public void updateStoreEvent(PostStoreEventReq req, Long userId) {
+
+        Store existingStore = storeRepository.findByUser_UserId(userId)
+                .orElseThrow(() -> new IllegalArgumentException("가게 정보가 없습니다."));
+
+        Store updatedStore = Store.builder()
+                .storeId(existingStore.getStoreId())
+                .user(existingStore.getUser())
+                .storeName(existingStore.getStoreName())
+                .storeDescription(existingStore.getStoreDescription())
+                .event(req.getEvent())
+                .storePhone(existingStore.getStorePhone())
+                .address(existingStore.getAddress())
+                .openHours(existingStore.getOpenHours())
+                .closeHours(existingStore.getCloseHours())
+                .minOrderPrice(existingStore.getMinOrderPrice())
+                .deliveryFee(existingStore.getDeliveryFee())
+                .storeImage(existingStore.getStoreImage())
+                .licenseNum(existingStore.getLicenseNum())
+                .favoritesCount(existingStore.getFavoritesCount())
+                .storeScore(existingStore.getStoreScore())
+                .isOpen(existingStore.isOpen())
+                .isPickup(existingStore.isPickup())
+                .isCheck(existingStore.getIsCheck())
+                .build();
+
+        storeRepository.save(updatedStore);
+    }
+
     // 음식점 카테고리 조회
     public List<String> getCategories() {
         return storeMapper.getCategories();
