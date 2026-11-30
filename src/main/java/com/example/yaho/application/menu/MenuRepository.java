@@ -12,23 +12,21 @@ public interface MenuRepository extends JpaRepository<Menu, Long> {
 
     @Query("""
             SELECT m FROM Menu m
-            WHERE m.store.storeId = :storeId
+            WHERE m.menuCategory.store.storeId = :storeId
               AND m.isHide = false
-              AND m.soldOut = false
             ORDER BY m.menuId ASC
             """)
-    List<Menu> findVisibleAndAvailableByStoreId(@Param("storeId") Long storeId);
+    List<Menu> findVisibleByStoreId(@Param("storeId") Long storeId);
 
-    @Query("SELECT m FROM Menu m WHERE m.store.storeId = :storeId ORDER BY m.menuId ASC")
+    @Query("SELECT m FROM Menu m WHERE m.menuCategory.store.storeId = :storeId ORDER BY m.menuId ASC")
     List<Menu> findAllByStoreId(@Param("storeId") Long storeId);
 
     @Query("""
             SELECT m FROM Menu m
             WHERE m.menuId = :menuId
               AND m.isHide = false
-              AND m.soldOut = false
             """)
-    Optional<Menu> findVisibleAndAvailableByMenuId(@Param("menuId") Long menuId);
+    Optional<Menu> findVisibleByMenuId(@Param("menuId") Long menuId);
 
     @Query("SELECT m FROM Menu m WHERE m.menuId = :menuId")
     Optional<Menu> findByMenuId(@Param("menuId") Long menuId);

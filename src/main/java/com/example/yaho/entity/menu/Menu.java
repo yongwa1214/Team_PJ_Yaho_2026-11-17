@@ -18,8 +18,8 @@ public class Menu {
     private Long menuId;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "store_id", nullable = false)
-    private Store store;
+    @JoinColumn(name = "mc_id", nullable = false)
+    private MenuCategory menuCategory;
 
     @Column(length = 100, nullable = false)
     private String menuName;

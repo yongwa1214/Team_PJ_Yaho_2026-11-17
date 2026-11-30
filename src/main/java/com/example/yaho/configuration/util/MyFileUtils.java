@@ -8,11 +8,15 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.List;
 import java.util.UUID;
 
 @Slf4j
 @Component //빈등록
 public class MyFileUtils {
+
+    private static final List<String> IMAGE_EXTENSIONS =
+            List.of(".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".svg");
 
     public void makeFolders(String path) {
         File file = new File(path);
@@ -24,7 +28,12 @@ public class MyFileUtils {
     //파일명에서 확장자 추출 (. 포함)
     public String getExt(String fileName) {
         int lastIdx = fileName.lastIndexOf(".");
-        return fileName.substring(lastIdx);
+        String ext = fileName.substring(lastIdx).toLowerCase();
+
+        if (!IMAGE_EXTENSIONS.contains(ext.toLowerCase())) {
+            throw new IllegalArgumentException("이미지 파일만 업로드할 수 있습니다.");
+        }
+        return ext;
     }
 
     //랜덤파일명 생성

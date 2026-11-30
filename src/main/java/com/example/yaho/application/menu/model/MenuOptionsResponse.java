@@ -15,22 +15,4 @@ public record MenuOptionsResponse(
         @JsonInclude(JsonInclude.Include.NON_NULL) Boolean isHide,
         List<MenuOptionItem> options
 ) {
-    public record MenuOptionItem(
-            Long moId,
-            String optionName,
-            Integer optionPrice,
-            Integer taxPrice,
-            Boolean isRequired,
-            List<MenuOptionChild> children
-    ) {
-    }
-
-    public record MenuOptionChild(
-            Long moId,
-            String optionName,
-            Integer optionPrice,
-            Integer taxPrice,
-            Boolean isRequired
-    ) {
-    }
 }

@@ -15,6 +15,7 @@ import com.example.yaho.entity.cart.Cart;
 import com.example.yaho.entity.cart.CartOption;
 import com.example.yaho.entity.menu.Menu;
 import com.example.yaho.entity.menu.MenuOption;
+import com.example.yaho.entity.store.Store;
 import com.example.yaho.entity.user.Users;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -42,7 +43,8 @@ public class CartService {
 
         Menu menu = menuRepository.findById(cartPostReq.getMenuId())
                 .orElseThrow(() -> new IllegalArgumentException("메뉴를 찾을 수 없습니다."));
-        if (!menu.getStore().getStoreId().equals(cartPostReq.getStoreId())) {
+        Store store = menu.getMenuCategory().getStore();
+        if (!store.getStoreId().equals(cartPostReq.getStoreId())) {
             throw new IllegalArgumentException("메뉴와 매장 정보가 일치하지 않습니다.");
         }
 
@@ -73,7 +75,7 @@ public class CartService {
 
         Cart cart = Cart.builder()
                 .user(user)
-                .store(menu.getStore())
+                .store(store)
                 .menu(menu)
                 .quantity(cartPostReq.getQuantity())
                 .build();
