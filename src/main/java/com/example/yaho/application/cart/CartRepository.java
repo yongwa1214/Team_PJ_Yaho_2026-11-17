@@ -14,10 +14,18 @@ public interface CartRepository extends JpaRepository<Cart, Long> {
     @Query("SELECT c FROM Cart c WHERE c.user.userId = :userId")
     List<Cart> findAllByUserId(@Param("userId") Long userId);
 
-    @Query("SELECT c FROM Cart c WHERE c.cartId = :cartId AND c.user.userId = :userId")
-    Optional<Cart> findByCartIdAndUserId(
-            @Param("cartId") Long cartId,
-            @Param("userId") Long userId
-    );
+    boolean existsByUser_UserIdAndStore_StoreIdNot(Long userId, Long storeId);
 
+    @Query("SELECT c FROM Cart c WHERE c.cartId = :cartId AND c.user.userId = :userId")
+    Optional<Cart> findByCartIdAndUserId(@Param("cartId") Long cartId, @Param("userId") Long userId);
+
+    @Query("""
+        SELECT DISTINCT c
+        FROM Cart c
+        LEFT JOIN FETCH c.menu
+        LEFT JOIN FETCH c.options option
+        LEFT JOIN FETCH option.menuOption
+        WHERE c.user.userId = :userId
+    """)
+    List<Cart> findAllWithOptions(@Param("userId") Long userId);
 }

@@ -8,6 +8,5 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 
 public interface CartOptionRepository extends JpaRepository<CartOption, Long> {
-    @Query("SELECT co FROM CartOption co WHERE co.cart.cartId = :cartId")
-    List<CartOption> findAllByCartId(@Param("cartId") Long cartId);
+
 }

@@ -13,7 +13,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @Configuration //빈등록
 public class WebMvcConfiguration implements WebMvcConfigurer {
 
-    // TODO: 아래는 이미지 업로드 설정
+    // 아래는 이미지 업로드 설정
     private final String uploadDirectory;
 
     public WebMvcConfiguration(@Value("${constants.file.upload-directory}") String uploadDirectory) {

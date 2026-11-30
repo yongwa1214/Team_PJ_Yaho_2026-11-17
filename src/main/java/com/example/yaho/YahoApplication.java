@@ -24,8 +24,6 @@ public class YahoApplication {
         });
 
         SpringApplication.run(YahoApplication.class, args);
-        System.out.println(System.getProperty("JWT_ISSUER"));
-        System.out.println(System.getProperty("JWT_CLAIMKEY"));
     }
 
 }

@@ -1,14 +1,16 @@
 package com.example.yaho.application.cart;
 
-import com.example.yaho.application.user.UserRepository;
 import com.example.yaho.application.cart.model.CartGetRes;
 import com.example.yaho.application.cart.model.CartOptionDto;
 import com.example.yaho.application.cart.model.CartPostReq;
+import com.example.yaho.application.cart.model.CartPutReq;
 import com.example.yaho.application.menu.MenuOptionRepository;
 import com.example.yaho.application.menu.MenuRepository;
-import com.example.yaho.application.store.StoreRepository;
+import com.example.yaho.application.user.UserRepository;
+import com.example.yaho.configuration.enumCode.model.user.EnumUserRole;
 import com.example.yaho.configuration.exception.BusinessException;
 import com.example.yaho.configuration.exception.ErrorCode;
+import com.example.yaho.configuration.jwt.JwtUserDetails;
 import com.example.yaho.entity.cart.Cart;
 import com.example.yaho.entity.cart.CartOption;
 import com.example.yaho.entity.menu.Menu;
@@ -30,22 +32,45 @@ public class CartService {
     private final CartOptionRepository cartOptionRepository;
     private final MenuRepository menuRepository;
     private final MenuOptionRepository menuOptionRepository;
-    private final StoreRepository storeRepository;
-    private final UserRepository accountRepository;
+    private final UserRepository userRepository;
 
 
     @Transactional
-    public void saveCart(CartPostReq cartPostReq, Long userId) {
+    public void saveCart(CartPostReq cartPostReq, JwtUserDetails jwtUserDetails) {
+        if (EnumUserRole.OWNER.equals(jwtUserDetails.getRole())) {
+            return;
+        }
 
         Menu menu = menuRepository.findById(cartPostReq.getMenuId())
                 .orElseThrow(() -> new IllegalArgumentException("메뉴를 찾을 수 없습니다."));
-        Store store = storeRepository.findById(cartPostReq.getStoreId())
-                .orElseThrow(() -> new IllegalArgumentException("매장을 찾을 수 없습니다."));
-        Users user = accountRepository.findById(userId)
+        Store store = menu.getMenuCategory().getStore();
+        if (!store.getStoreId().equals(cartPostReq.getStoreId())) {
+            throw new IllegalArgumentException("메뉴와 매장 정보가 일치하지 않습니다.");
+        }
+
+        Users user = userRepository.findById(jwtUserDetails.getUserId())
                 .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다."));
 
-        if (!menu.getStore().getStoreId().equals(store.getStoreId())) {
-            throw new IllegalArgumentException("메뉴와 매장 정보가 일치하지 않습니다.");
+        boolean hasCartForDifferentStore = cartRepository
+                .existsByUser_UserIdAndStore_StoreIdNot(user.getUserId(), cartPostReq.getStoreId());
+        if (hasCartForDifferentStore) {
+            throw new IllegalArgumentException("다른 매장의 장바구니가 이미 존재합니다.");
+        }
+
+        List<MenuOption> menuOptions = List.of();
+        if (cartPostReq.getOptions() != null && !cartPostReq.getOptions().isEmpty()) {
+            if (cartPostReq.getOptions().stream().anyMatch(optionId -> optionId == null)) {
+                throw new BusinessException(ErrorCode.INVALID_MENU_OPTION);
+            }
+            List<Long> optionIds = cartPostReq.getOptions().stream()
+                    .map(optionId -> optionId.longValue())
+                    .toList();
+
+            menuOptions = menuOptionRepository.findAllById(optionIds);
+            if (menuOptions.size() != optionIds.size()
+                    || menuOptions.stream().anyMatch(option -> !option.getMenuId().equals(menu.getMenuId()))) {
+                throw new BusinessException(ErrorCode.INVALID_MENU_OPTION);
+            }
         }
 
         Cart cart = Cart.builder()
@@ -57,18 +82,8 @@ public class CartService {
 
         Cart savedCart = cartRepository.save(cart);
 
-        if (cartPostReq.getOptions() == null) {
+        if (menuOptions.isEmpty()) {
             return;
-        }
-
-        List<Long> optionIds = cartPostReq.getOptions().stream()
-                .map(optionId -> optionId.longValue())
-                .toList();
-
-        List<MenuOption> menuOptions = menuOptionRepository.findAllById(optionIds);
-
-        if (menuOptions.size() != optionIds.size()) {
-            throw new BusinessException(ErrorCode.INVALID_MENU_OPTION);
         }
 
         List<CartOption> cartOptions = menuOptions.stream()
@@ -81,12 +96,13 @@ public class CartService {
     }
 
 
-    public List<CartGetRes> findCart(Long userId) {
+    @Transactional(readOnly = true)
+    public List<CartGetRes> findCart(JwtUserDetails jwtUserDetails) {
 
-        return cartRepository.findAllByUserId(userId).stream()
+        return cartRepository.findAllWithOptions(jwtUserDetails.getUserId()).stream()
                 .map(cart -> {
                     List<CartOptionDto> options =
-                            cartOptionRepository.findAllByCartId(cart.getCartId()).stream()
+                            cart.getOptions().stream()
                                     .map(option -> CartOptionDto.builder()
                                             .optionId(option.getMenuOption().getMoId())
                                             .optionName(option.getMenuOption().getOptionName())
@@ -109,30 +125,26 @@ public class CartService {
 
 
 
-    public void updateCart(Long cartId, Integer quantity, Long userId) {
-        if (quantity == null || quantity < 1) {
-            throw new IllegalArgumentException("수량은 1 이상이어야 합니다.");
-        }
+    @Transactional
+    public void updateCart(CartPutReq req, Long userId) {
 
-        Cart cart = cartRepository.findByCartIdAndUserId(cartId, userId)
-                .orElseThrow(() -> new IllegalArgumentException("장바구니 항목을 찾을 수 없습니다."));
-        cart.updateQuantity(quantity);
+        Cart cart = cartRepository.findByCartIdAndUserId(req.getCartId(), userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.CART_ITEM_NOT_FOUND));
+        cart.changeQuantity(req.getQuantity());
     }
 
 
+    @Transactional
     public void deleteAllCart(Long userId) {
         List<Cart> carts = cartRepository.findAllByUserId(userId);
-        carts.forEach(cart -> cartOptionRepository.deleteAll(
-                cartOptionRepository.findAllByCartId(cart.getCartId())
-        ));
         cartRepository.deleteAll(carts);
     }
 
 
+    @Transactional
     public void deleteCart(Long cartId, Long userId) {
         Cart cart = cartRepository.findByCartIdAndUserId(cartId, userId)
                 .orElseThrow(() -> new IllegalArgumentException("장바구니 항목을 찾을 수 없습니다."));
-        cartOptionRepository.deleteAll(cartOptionRepository.findAllByCartId(cartId));
         cartRepository.delete(cart);
     }
 }

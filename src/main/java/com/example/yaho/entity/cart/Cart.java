@@ -7,6 +7,8 @@ import com.example.yaho.entity.user.Users;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.util.ArrayList;
+import java.util.List;
 
 
 @Entity
@@ -32,11 +34,15 @@ public class Cart extends UpdatedAt {
     @JoinColumn(name = "menu_id", nullable = false)
     private Menu menu;
 
+    @Column(nullable = false)
+    private Integer quantity;
+
+
+    @OneToMany(mappedBy = "cart", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
-    private Integer quantity = 1;
+    private List<CartOption> options = new ArrayList<>();
 
-
-    public void updateQuantity (Integer quantity) {
+    public void changeQuantity(Integer quantity) {
         this.quantity = quantity;
     }
 
