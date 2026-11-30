@@ -1,3 +1,4 @@
+
 package com.example.yaho.configuration.security;
 
 import com.example.yaho.configuration.jwt.TokenAuthenticationFilter;
@@ -17,71 +18,73 @@ import java.util.Collections;
 /*
 @Configuration - bean 등록, Bean 메소드가 있다.
 Bean 메소드는 무조건 싱글톤으로 처리된다.
- */
+*/
 @Configuration
 @RequiredArgsConstructor
 public class WebSecurityConfiguration {
 
     private final TokenAuthenticationFilter tokenAuthenticationFilter;
-//    private final TokenAuthenticationEntryPoint tokenAuthenticationEntryPoint;
-//
-//    private final Oauth2AuthenticationRequestBasedOnCookieRepository repository;
-//    private final Oauth2AuthenticationSuccessHandler authenticationSuccessHandler;
-//    private final Oauth2AuthenticationFailureHandler authenticationFailureHandler;
-//    private final MyOauth2UserService myOauth2UserService;
-//    private final ConstOAuth2 constOAuth2;
 
-    //Bean 메소드
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        //람다식
-        return http.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)) //security가 session을 사용하지 않는다.
-                .httpBasic(httpBasicSpec -> httpBasicSpec.disable()) //시큐리티가 제공해주는 인증 처리 -> 사용 안 함
-                .formLogin(formLoginSpec -> formLoginSpec.disable()) //시큐리티가 제공해주는 인증 처리 -> 사용 안 함
-                .csrf(csrfSpec -> csrfSpec.disable()) // BE - csrf라는 공격이 있는데 공격을 막는 것이 기본으로 활성화 되어 있는데
-                // 세션을 이용한 공격이다. 세션을 어차피 안 쓰니까 비활성화
-                .cors(corsConfigurer -> corsConfigurer.configurationSource(corsConfigurationSource())) // ⭐️⭐️⭐️
 
-                //인증인가 처리
+        return http.sessionManagement(session ->
+                        session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+
+                .httpBasic(httpBasicSpec -> httpBasicSpec.disable())
+                .formLogin(formLoginSpec -> formLoginSpec.disable())
+                .csrf(csrfSpec -> csrfSpec.disable())
+                .cors(corsConfigurer ->
+                        corsConfigurer.configurationSource(corsConfigurationSource()))
+
+                // 인증 및 인가 처리
                 .authorizeHttpRequests(req -> req
+
+                        // 기존 로그인 필수 API
                         .requestMatchers("/api/v1/yaho/users/me").authenticated()
                         .requestMatchers("/api/v1/yaho/sse/users/connect").authenticated()
+
+                        // 가게 관리 API (로그인 필수)
+                        .requestMatchers("/store/info").authenticated()
+                        .requestMatchers("/store/event").authenticated()
+
+                        // 즐겨찾기 API (로그인 필수)
+                        .requestMatchers("/favorite").authenticated()
+
+                        // 음식점 검색 및 카테고리 조회 (로그인 불필요)
+                        .requestMatchers("/store/search").permitAll()
+                        .requestMatchers("/store/category").permitAll()
+
+                        // 지도 주소 검색 (로그인 불필요)
+                        .requestMatchers("/map/search").permitAll()
+
+                        // 나머지 API는 기존 설정 유지
                         .anyRequest().permitAll()
                 )
-                //.addFilterBefore(tokenAuthenticationFilter, LogoutFilter.class)
 
-                // 아래는 JWT
-                .addFilterBefore(tokenAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                // JWT 필터
+                .addFilterBefore(
+                        tokenAuthenticationFilter,
+                        UsernamePasswordAuthenticationFilter.class
+                )
 
-//              // 아래는 소셜로그인
-//                .oauth2Login(oauth2 -> oauth2.authorizationEndpoint( auth -> auth.baseUri(constOAuth2.baseUri)
-//                                        .authorizationRequestRepository(repository)
-//                                )
-//                                .redirectionEndpoint( redirection -> redirection.baseUri(constOAuth2.redirectionBaseUri) )
-//                                .userInfoEndpoint( userInfo -> userInfo.userService(myOauth2UserService) )
-//                                .successHandler( authenticationSuccessHandler )
-//                                .failureHandler( authenticationFailureHandler )
-//                )
-//                .addFilterBefore(new Oauth2AuthenticationCheckRedirectUriFilter(constOAuth2), OAuth2AuthorizationRequestRedirectFilter.class)
-//                //.logout(logout -> logout.logoutUrl("/api/user/sign-out").deleteCookies("JSESSIONID", "Authorization", "RefreshToken"))
-//                .exceptionHandling(e -> e.authenticationEntryPoint(tokenAuthenticationEntryPoint))
                 .build();
     }
 
-
-    // ⭐️ CORS 설정
+    // CORS 설정
     CorsConfigurationSource corsConfigurationSource() {
         return request -> {
             CorsConfiguration config = new CorsConfiguration();
             config.setAllowedHeaders(Collections.singletonList("*"));
             config.setAllowedMethods(Collections.singletonList("*"));
-            config.setAllowedOriginPatterns(Collections.singletonList("*")); // ⭐️ 허용할 origin
+            config.setAllowedOriginPatterns(Collections.singletonList("*"));
             config.setAllowCredentials(true);
             return config;
         };
     }
 
     @Bean
-    public PasswordEncoder passwordEncoder() { return new BCryptPasswordEncoder(); }
-
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
 }
