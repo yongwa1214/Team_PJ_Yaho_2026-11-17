@@ -8,7 +8,7 @@ import com.example.yaho.application.menu.model.MenuOptionItem;
 import com.example.yaho.application.menu.model.MenuOptionChild;
 import com.example.yaho.application.menu.model.MenuCategoryRequest;
 import com.example.yaho.application.menu.model.MenuCategoryItemRequest;
-import com.example.yaho.application.menu.model.MenuOptionRequest;
+import com.example.yaho.application.menu.model.MenuOptionsCreateRequest;
 import com.example.yaho.application.menu.model.MenuOptionChildRequest;
 import com.example.yaho.application.menu.model.StoreMenusResponse;
 import com.example.yaho.application.store.StoreRepository;
@@ -45,6 +45,7 @@ public class MenuService {
     private final ImgUploadManager imgUploadManager;
     private final ConstFile constFile;
 
+    // GET
     @Transactional(readOnly = true)
     public StoreMenusResponse getUserStoreMenus(Long storeId) {
         return getStoreMenus(storeId, false);
@@ -54,6 +55,21 @@ public class MenuService {
     public StoreMenusResponse getOwnerStoreMenus(Long storeId, JwtUserDetails user) {
         verifyStoreOwner(storeId, user);
         return getStoreMenus(storeId, true);
+    }
+
+    @Transactional(readOnly = true)
+    public MenuOptionsResponse getUserMenuOptions(Long menuId) {
+        Menu menu = menuRepository.findVisibleByMenuId(menuId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.MENU_NOT_FOUND));
+        return getMenuOptions(menu, false);
+    }
+
+    @Transactional(readOnly = true)
+    public MenuOptionsResponse getOwnerMenuOptions(Long menuId, JwtUserDetails user) {
+        Menu menu = menuRepository.findByMenuId(menuId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.MENU_NOT_FOUND));
+        verifyStoreOwner(menu.getMenuCategory().getStore().getStoreId(), user);
+        return getMenuOptions(menu, true);
     }
 
     private StoreMenusResponse getStoreMenus(Long storeId, boolean ownerView) {
@@ -92,21 +108,6 @@ public class MenuService {
                 .toList();
 
         return new StoreMenusResponse(storeId, categories);
-    }
-
-    @Transactional(readOnly = true)
-    public MenuOptionsResponse getUserMenuOptions(Long menuId) {
-        Menu menu = menuRepository.findVisibleByMenuId(menuId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.MENU_NOT_FOUND));
-        return getMenuOptions(menu, false);
-    }
-
-    @Transactional(readOnly = true)
-    public MenuOptionsResponse getOwnerMenuOptions(Long menuId, JwtUserDetails user) {
-        Menu menu = menuRepository.findByMenuId(menuId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.MENU_NOT_FOUND));
-        verifyStoreOwner(menu.getMenuCategory().getStore().getStoreId(), user);
-        return getMenuOptions(menu, true);
     }
 
     private MenuOptionsResponse getMenuOptions(Menu menu, boolean ownerView) {
@@ -158,6 +159,7 @@ public class MenuService {
         }
     }
 
+    // POST
     @Transactional
     public void createMenuCategory(MenuCategoryRequest request, JwtUserDetails user) {
         if (user == null || !EnumUserRole.OWNER.equals(user.getRole())) {
@@ -185,19 +187,17 @@ public class MenuService {
     public void createMenu(MultipartFile img, MenuManageRequest request, JwtUserDetails user) {
         MenuCategory category = getOwnedCategory(request.mcId(), user);
         Menu savedMenu = menuRepository.save(toMenu(null, category, null, request));
-        saveMenuOptions(savedMenu.getMenuId(), request.options());
+        if (request.options() != null && !request.options().isEmpty()) {
+            saveMenuOptions(savedMenu.getMenuId(), request.options());
+        }
         if (img != null && !img.isEmpty()) {
             String fileName = imgUploadManager.saveMenuPic(savedMenu.getMenuId(), img);
             menuRepository.save(toMenu(savedMenu.getMenuId(), category, fileName, request));
         }
     }
 
-    private void saveMenuOptions(Long menuId, List<MenuOptionRequest> optionRequests) {
-        if (optionRequests == null || optionRequests.isEmpty()) {
-            return;
-        }
-
-        for (MenuOptionRequest optionRequest : optionRequests) {
+    private void saveMenuOptions(Long menuId, List<MenuOptionsCreateRequest> optionRequests) {
+        for (MenuOptionsCreateRequest optionRequest : optionRequests) {
             MenuOption parent = menuOptionRepository.save(toMenuOption(menuId, null, optionRequest));
             if (optionRequest.children() == null || optionRequest.children().isEmpty()) {
                 continue;
@@ -209,7 +209,15 @@ public class MenuService {
         }
     }
 
-    private MenuOption toMenuOption(Long menuId, MenuOption parent, MenuOptionRequest request) {
+
+    public void createMenuOptions(Long menuId, List<MenuOptionsCreateRequest> optionRequests, JwtUserDetails user) {
+        Menu menu = menuRepository.findByMenuId(menuId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.MENU_NOT_FOUND));
+        verifyStoreOwner(menu.getMenuCategory().getStore().getStoreId(), user);
+        saveMenuOptions(menuId, optionRequests);
+    }
+
+    private MenuOption toMenuOption(Long menuId, MenuOption parent, MenuOptionsCreateRequest request) {
         return MenuOption.builder()
                 .menuId(menuId)
                 .parent(parent)
@@ -235,6 +243,7 @@ public class MenuService {
         return (int) Math.round(price * 0.1);
     }
 
+    // PUT
     public void updateMenu(MultipartFile img, MenuManageRequest request, JwtUserDetails user) {
         Menu currentMenu = menuRepository.findByMenuId(request.menuId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.MENU_NOT_FOUND));
@@ -288,4 +297,6 @@ public class MenuService {
             new File(imagePath.toString()).delete();
         }
     }
+
+    // DELETE
 }

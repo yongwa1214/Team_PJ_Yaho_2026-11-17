@@ -22,7 +22,7 @@ public record MenuManageRequest(
         @NotNull @PositiveOrZero
         Integer price,
 
-        List<@Valid MenuOptionRequest> options,
+        List<@Valid MenuOptionsCreateRequest> options,
 
         boolean soldOut,
         boolean isHide
