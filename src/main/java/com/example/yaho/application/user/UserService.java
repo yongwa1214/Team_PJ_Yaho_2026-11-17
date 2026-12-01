@@ -17,6 +17,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.List;
+
 @Service
 @AllArgsConstructor
 public class UserService {
@@ -25,6 +27,32 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
     private final JwtProvider jwtProvider;
     private final ConstJwt constJwt;
+
+    public List<UserAddressResponseDto> updateMyPage(Long userId, UpdateMyPageRequestDto requestDto) {
+        Users user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
+
+        user.setPhone(requestDto.getPhone());
+        userRepository.save(user);
+
+        userMapper.resetDefaultAddress(userId);
+        userMapper.insertUserAddress(new InsertUserAddressRequestDto(
+                userId,
+                requestDto.getHomePostcode(),
+                requestDto.getHomeAddress(),
+                requestDto.getHomeAddressDetail(),
+                true
+        ));
+        userMapper.insertUserAddress(new InsertUserAddressRequestDto(
+                userId,
+                requestDto.getDeliveryPostcode(),
+                requestDto.getDeliveryAddress(),
+                requestDto.getDeliveryAddressDetail(),
+                false
+        ));
+
+        return userMapper.findAddressesByUserIdOrderByDefaultAndRegistered(userId);
+    }
 
     public void logout(HttpServletResponse response){
         Cookie expiredAccessCookie = new Cookie(constJwt.getAccessTokenCookieName(), "");
