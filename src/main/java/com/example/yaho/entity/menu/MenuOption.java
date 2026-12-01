@@ -41,4 +41,11 @@ public class MenuOption {
 
     @Column(nullable = false)
     private Integer taxPrice;
+
+    public void updateOption(String optionName, Integer optionPrice, Integer taxPrice, boolean isRequired) {
+        this.optionName = optionName;
+        this.optionPrice = optionPrice;
+        this.taxPrice = taxPrice;
+        this.isRequired = isRequired;
+    }
 }

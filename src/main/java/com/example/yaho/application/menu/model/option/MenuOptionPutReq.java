@@ -1,16 +1,12 @@
-package com.example.yaho.application.menu.model;
+package com.example.yaho.application.menu.model.option;
 
-import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
 
-import java.util.List;
-
-public record MenuOptionsCreateRequest(
+public record MenuOptionPutReq(
         @NotBlank String optionName,
         @NotNull @PositiveOrZero Integer optionPrice,
-        boolean isRequired,
-        List<@Valid MenuOptionChildRequest> children
+        Boolean isRequired
 ) {
 }

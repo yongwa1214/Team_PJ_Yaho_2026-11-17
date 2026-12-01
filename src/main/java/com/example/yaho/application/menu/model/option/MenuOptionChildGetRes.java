@@ -1,6 +1,6 @@
-package com.example.yaho.application.menu.model;
+package com.example.yaho.application.menu.model.option;
 
-public record MenuOptionChild(
+public record MenuOptionChildGetRes(
         Long moId,
         String optionName,
         Integer optionPrice,
