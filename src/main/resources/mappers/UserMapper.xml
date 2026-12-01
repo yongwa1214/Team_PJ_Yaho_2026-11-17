@@ -26,19 +26,19 @@
         )
     </insert>
 
-    <select id="findAddressesByUserIdOrderByDefaultAndRegistered" resultType="com.example.yaho.application.user.model.UserAddressResponseDto">
-        SELECT
-        address_id,
-        user_id,
-        postcode,
-        address,
-        address_detail,
-        is_default,
-        used_at
-        FROM user_address
-        WHERE user_id = #{userId}
-        ORDER BY is_default DESC, address_id DESC
-    </select>
+<!--    <select id="findAddressesByUserIdOrderByDefaultAndRegistered" resultType="com.example.yaho.application.user.model.UserAddressResponseDto">-->
+<!--        SELECT-->
+<!--        address_id,-->
+<!--        user_id,-->
+<!--        postcode,-->
+<!--        address,-->
+<!--        address_detail,-->
+<!--        is_default,-->
+<!--        used_at-->
+<!--        FROM user_address-->
+<!--        WHERE user_id = #{userId}-->
+<!--        ORDER BY is_default DESC, address_id DESC-->
+<!--    </select>-->
 
     <select id="existsByEmail">
         select count(*)

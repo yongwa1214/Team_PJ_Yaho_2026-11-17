@@ -28,7 +28,7 @@ public class UserService {
     private final JwtProvider jwtProvider;
     private final ConstJwt constJwt;
 
-    public List<UserAddressResponseDto> updateMyPage(Long userId, UpdateMyPageRequestDto requestDto) {
+    public void updateMyPage(Long userId, UpdateMyPageRequestDto requestDto) {
         Users user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
 
@@ -50,8 +50,6 @@ public class UserService {
                 requestDto.getDeliveryAddressDetail(),
                 false
         ));
-
-        return userMapper.findAddressesByUserIdOrderByDefaultAndRegistered(userId);
     }
 
     public void logout(HttpServletResponse response){
