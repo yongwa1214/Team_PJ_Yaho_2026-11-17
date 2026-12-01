@@ -1,5 +1,6 @@
-package com.example.yaho.application.menu.model;
+package com.example.yaho.application.menu.model.menu;
 
+import com.example.yaho.application.menu.model.option.MenuOptionsCreateRequest;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
@@ -7,7 +8,7 @@ import jakarta.validation.Valid;
 
 import java.util.List;
 
-public record MenuManageRequest(
+public record MenuPostRequest(
         Long menuId,
 
         @NotNull

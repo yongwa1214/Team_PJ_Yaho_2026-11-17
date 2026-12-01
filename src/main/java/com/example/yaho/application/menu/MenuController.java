@@ -1,10 +1,13 @@
 package com.example.yaho.application.menu;
 
-import com.example.yaho.application.menu.model.MenuManageRequest;
-import com.example.yaho.application.menu.model.MenuCategoryRequest;
-import com.example.yaho.application.menu.model.MenuOptionsResponse;
-import com.example.yaho.application.menu.model.MenuOptionsCreateRequest;
-import com.example.yaho.application.menu.model.StoreMenusResponse;
+import com.example.yaho.application.menu.model.menu.MenuPostRequest;
+import com.example.yaho.application.menu.model.category.MenuCategoryItemRequest;
+import com.example.yaho.application.menu.model.category.MenuCategoryGetRes;
+import com.example.yaho.application.menu.model.category.MenuCategoryUpdateRequest;
+import com.example.yaho.application.menu.model.category.MenuCategoryOrderRequest;
+import com.example.yaho.application.menu.model.option.MenuOptionsResponse;
+import com.example.yaho.application.menu.model.option.MenuOptionsBatchCreateRequest;
+import com.example.yaho.application.menu.model.menu.StoreMenusResponse;
 import com.example.yaho.configuration.jwt.JwtUserDetails;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
@@ -26,16 +29,25 @@ public class MenuController {
     private final MenuService menuService;
 
     // GET
+    // 카테고리 조회
+    @GetMapping("/store/{storeId}/categories")
+    public ResponseEntity<List<MenuCategoryGetRes>> getUserStoreCategories(@PathVariable Long storeId) {
+        return ResponseEntity.ok(menuService.getUserStoreCategories(storeId));
+    }
+
+    // 유저 메뉴 목록 조회
     @GetMapping("/store/{storeId}/menus")
     public ResponseEntity<StoreMenusResponse> getUserStoreMenus(@PathVariable Long storeId) {
         return ResponseEntity.ok(menuService.getUserStoreMenus(storeId));
     }
 
+    // 유저 옵션 조회(메뉴도 다시 한 번 조회)
     @GetMapping("/menu/{menuId}/options")
     public ResponseEntity<MenuOptionsResponse> getUserMenuOptions(@PathVariable Long menuId) {
         return ResponseEntity.ok(menuService.getUserMenuOptions(menuId));
     }
 
+    // 사장 가게 메뉴 조회
     @GetMapping("/owner/store/{storeId}/menus")
     public ResponseEntity<StoreMenusResponse> getOwnerStoreMenus(
             @PathVariable Long storeId,
@@ -43,6 +55,7 @@ public class MenuController {
         return ResponseEntity.ok(menuService.getOwnerStoreMenus(storeId, jwtUserDetails));
     }
 
+    // 사장 가게 옵션 조회
     @GetMapping("/owner/menu/{menuId}/options")
     public ResponseEntity<MenuOptionsResponse> getOwnerMenuOptions(
             @PathVariable Long menuId,
@@ -54,28 +67,28 @@ public class MenuController {
     //카테고리 생성
     @PostMapping("/owner/menu/category")
     public ResponseEntity<?> createMenuCategory(
-            @RequestBody @Valid MenuCategoryRequest request,
+            @RequestBody @Valid MenuCategoryItemRequest request,
             @AuthenticationPrincipal JwtUserDetails jwtUserDetails) {
         menuService.createMenuCategory(request, jwtUserDetails);
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
     //메뉴 생성, 메뉴와 옵션을 동시에 등록할 수 있음
-    @PostMapping("/menu/owner")
+    @PostMapping("/owner/menu")
     public ResponseEntity<?> createMenu(
                                            @RequestPart(required = false) MultipartFile img,
-                                           @RequestPart @Valid MenuManageRequest request,
+                                           @RequestPart @Valid MenuPostRequest request,
                                            @AuthenticationPrincipal JwtUserDetails jwtUserDetails) {
         menuService.createMenu(img, request, jwtUserDetails);
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
+    // 단건 옵션 생성 (parents - child, child)
     @PostMapping("/owner/menu/options")
     public ResponseEntity<?> createMenuOptions(
-            @RequestParam Long menuId,
-            @RequestBody @NotEmpty List<@Valid MenuOptionsCreateRequest> request,
+            @RequestBody @Valid MenuOptionsBatchCreateRequest request,
             @AuthenticationPrincipal JwtUserDetails jwtUserDetails) {
-        menuService.createMenuOptions(menuId, request, jwtUserDetails);
+        menuService.createMenuOptions(request.menuId(), request.options(), jwtUserDetails);
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
@@ -83,9 +96,26 @@ public class MenuController {
     @PutMapping("/menu/owner")
     public ResponseEntity<?> updateMenu(
                                            @RequestPart(required = false) MultipartFile img,
-                                           @RequestPart @Valid MenuManageRequest request,
+                                           @RequestPart @Valid MenuPostRequest request,
                                            @AuthenticationPrincipal JwtUserDetails jwtUserDetails) {
         menuService.updateMenu( img, request, jwtUserDetails);
+        return ResponseEntity.ok().build();
+    }
+
+    // 카테고리 수정
+    @PatchMapping("/owner/menu/category")
+    public ResponseEntity<Void> updateMenuCategory(
+            @RequestBody @Valid MenuCategoryUpdateRequest request,
+            @AuthenticationPrincipal JwtUserDetails jwtUserDetails) {
+        menuService.updateMenuCategory(request, jwtUserDetails);
+        return ResponseEntity.ok().build();
+    }
+
+    @PatchMapping("/owner/menu/categories/order")
+    public ResponseEntity<Void> updateMenuCategoryOrder(
+            @RequestBody @NotEmpty List<@Valid MenuCategoryOrderRequest> request,
+            @AuthenticationPrincipal JwtUserDetails jwtUserDetails) {
+        menuService.updateMenuCategoryOrder(request, jwtUserDetails);
         return ResponseEntity.ok().build();
     }
 

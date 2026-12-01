@@ -24,5 +24,13 @@ public class MenuCategory {
 
     private Integer sortOrder;
 
+    public void changeCategoryName(String categoryName) {
+        this.categoryName = categoryName;
+    }
+
+    public void changeSortOrder(Integer sortOrder) {
+        this.sortOrder = sortOrder;
+    }
+
 
 }

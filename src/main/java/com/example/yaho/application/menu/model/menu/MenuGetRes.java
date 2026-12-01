@@ -1,8 +1,8 @@
-package com.example.yaho.application.menu.model;
+package com.example.yaho.application.menu.model.menu;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
-public record MenuSummary(
+public record MenuGetRes(
         Long menuId,
         String menuName,
         String menuDescription,

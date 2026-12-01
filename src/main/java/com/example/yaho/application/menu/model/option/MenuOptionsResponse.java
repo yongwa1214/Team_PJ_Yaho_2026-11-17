@@ -1,4 +1,4 @@
-package com.example.yaho.application.menu.model;
+package com.example.yaho.application.menu.model.option;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
@@ -13,6 +13,6 @@ public record MenuOptionsResponse(
         String menuImage,
         boolean soldOut,
         @JsonInclude(JsonInclude.Include.NON_NULL) Boolean isHide,
-        List<MenuOptionItem> options
+        List<MenuOptionParentsRes> options
 ) {
 }
