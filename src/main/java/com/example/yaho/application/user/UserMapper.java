@@ -21,7 +21,7 @@ public interface UserMapper {
 
     void insertUserAddress(InsertUserAddressRequestDto requestDto);
 
-    List<UserAddressResponseDto> findAddressesByUserIdOrderByDefaultAndRegistered(Long userId);
+//  List<UserAddressResponseDto> findAddressesByUserIdOrderByDefaultAndRegistered(Long userId);
 
     int existsByEmail(@Param("email") String email);
 

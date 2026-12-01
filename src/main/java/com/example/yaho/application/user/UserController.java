@@ -42,12 +42,13 @@ public class UserController {
 
     */
 
-    @PostMapping("/mypage")
-    public ResponseEntity<?> updateMyPage(
+    @PutMapping("/mypage")
+    public ResponseEntity<Void> updateMyPage(
             @AuthenticationPrincipal JwtUserDetails jwtUserDetails,
-            @Valid @RequestBody UpdateMyPageRequestDto requestDto){
+            @Valid @RequestBody UpdateMyPageRequestDto requestDto) {
 
-        return ResponseEntity.ok(userService.updateMyPage(jwtUserDetails.getUserId(),requestDto));
+        userService.updateMyPage(jwtUserDetails.getUserId(), requestDto);
+        return ResponseEntity.ok().build();
     }
 
     @DeleteMapping("/logout")
