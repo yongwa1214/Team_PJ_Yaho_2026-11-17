@@ -6,8 +6,8 @@ import jakarta.validation.constraints.NotNull;
 
 import java.util.List;
 
-public record MenuOptionsBatchCreateRequest(
+public record MenuOptionBatchPostReq(
         @NotNull Long menuId,
-        @NotEmpty List<@Valid MenuOptionsCreateRequest> options
+        @NotEmpty List<@Valid MenuOptionDto> options
 ) {
 }

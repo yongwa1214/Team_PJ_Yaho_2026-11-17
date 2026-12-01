@@ -1,22 +1,22 @@
 package com.example.yaho.application.menu;
 
-import com.example.yaho.application.menu.model.option.MenuOptionsResponse;
-import com.example.yaho.application.menu.model.menu.MenuCreateRequest;
-import com.example.yaho.application.menu.model.menu.MenuUpdateRequest;
-import com.example.yaho.application.menu.model.menu.MenuStatusUpdateRequest;
-import com.example.yaho.application.menu.model.category.CategoryGetRes;
-import com.example.yaho.application.menu.model.menu.MenuGetRes;
+import com.example.yaho.application.menu.model.option.MenuOptionGetRes;
+import com.example.yaho.application.menu.model.menu.MenuPostReq;
+import com.example.yaho.application.menu.model.menu.MenuPutReq;
+import com.example.yaho.application.menu.model.menu.MenuStatusPatchReq;
+import com.example.yaho.application.menu.model.category.MenuCategoryWithMenusGetRes;
+import com.example.yaho.application.menu.model.menu.MenuItemGetRes;
 import com.example.yaho.application.menu.model.option.MenuOptionGetParentsRes;
 import com.example.yaho.application.menu.model.option.MenuOptionChildGetRes;
-import com.example.yaho.application.menu.model.category.MenuCategoryItemRequest;
+import com.example.yaho.application.menu.model.category.MenuCategoryPostReq;
 import com.example.yaho.application.menu.model.category.MenuCategoryGetRes;
-import com.example.yaho.application.menu.model.category.MenuCategoryUpdateRequest;
-import com.example.yaho.application.menu.model.category.MenuCategoryOrderRequest;
-import com.example.yaho.application.menu.model.option.MenuOptionsCreateRequest;
+import com.example.yaho.application.menu.model.category.MenuCategoryPatchReq;
+import com.example.yaho.application.menu.model.category.MenuCategoryOrderPatchReq;
+import com.example.yaho.application.menu.model.option.MenuOptionDto;
 import com.example.yaho.application.menu.model.option.MenuOptionPostReq;
 import com.example.yaho.application.menu.model.option.MenuOptionPutReq;
-import com.example.yaho.application.menu.model.option.MenuOptionChildRequest;
-import com.example.yaho.application.menu.model.menu.StoreMenusResponse;
+import com.example.yaho.application.menu.model.option.MenuOptionChildDto;
+import com.example.yaho.application.menu.model.menu.MenuGetRes;
 import com.example.yaho.application.store.StoreRepository;
 import com.example.yaho.configuration.exception.BusinessException;
 import com.example.yaho.configuration.exception.ErrorCode;
@@ -55,7 +55,7 @@ public class MenuService {
 
     // GET
     @Transactional(readOnly = true)
-    public StoreMenusResponse getUserStoreMenus(Long storeId) {
+    public MenuGetRes getUserStoreMenus(Long storeId) {
         return getStoreMenus(storeId, false);
     }
 
@@ -74,27 +74,27 @@ public class MenuService {
     }
 
     @Transactional(readOnly = true)
-    public StoreMenusResponse getOwnerStoreMenus(Long storeId, JwtUserDetails user) {
+    public MenuGetRes getOwnerStoreMenus(Long storeId, JwtUserDetails user) {
         verifyStoreOwner(storeId, user);
         return getStoreMenus(storeId, true);
     }
 
     @Transactional(readOnly = true)
-    public MenuOptionsResponse getUserMenuOptions(Long menuId) {
+    public MenuOptionGetRes getUserMenuOptions(Long menuId) {
         Menu menu = menuRepository.findVisibleByMenuId(menuId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.MENU_NOT_FOUND));
         return getMenuOptions(menu, false);
     }
 
     @Transactional(readOnly = true)
-    public MenuOptionsResponse getOwnerMenuOptions(Long menuId, JwtUserDetails user) {
+    public MenuOptionGetRes getOwnerMenuOptions(Long menuId, JwtUserDetails user) {
         Menu menu = menuRepository.findByMenuId(menuId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.MENU_NOT_FOUND));
         verifyStoreOwner(menu.getMenuCategory().getStore().getStoreId(), user);
         return getMenuOptions(menu, true);
     }
 
-    private StoreMenusResponse getStoreMenus(Long storeId, boolean ownerView) {
+    private MenuGetRes getStoreMenus(Long storeId, boolean ownerView) {
         if (!storeRepository.existsById(storeId)) {
             throw new BusinessException(ErrorCode.STORE_NOT_FOUND);
         }
@@ -108,14 +108,14 @@ public class MenuService {
 
         List<MenuCategory> storeCategories = menuCategoryRepository
                 .findAllByStore_StoreIdOrderBySortOrderAscMcIdAsc(storeId);
-        List<CategoryGetRes> categories = storeCategories.stream()
-                .map(category -> new CategoryGetRes(
+        List<MenuCategoryWithMenusGetRes> categories = storeCategories.stream()
+                .map(category -> new MenuCategoryWithMenusGetRes(
                         category.getMcId(),
                         category.getCategoryName(),
                         category.getSortOrder(),
                         menusByCategory.getOrDefault(category.getMcId(), List.of()).stream()
                                 .sorted(Comparator.comparing(Menu::getMenuId))
-                                .map(menu -> new MenuGetRes(
+                                .map(menu -> new MenuItemGetRes(
                                         menu.getMenuId(),
                                         menu.getMenuName(),
                                         menu.getMenuDescription(),
@@ -129,10 +129,10 @@ public class MenuService {
                 ))
                 .toList();
 
-        return new StoreMenusResponse(storeId, categories);
+        return new MenuGetRes(storeId, categories);
     }
 
-    private MenuOptionsResponse getMenuOptions(Menu menu, boolean ownerView) {
+    private MenuOptionGetRes getMenuOptions(Menu menu, boolean ownerView) {
         Long menuId = menu.getMenuId();
         List<MenuOption> options = menuOptionRepository.findAllWithParentByMenuId(menuId);
         Map<Long, List<MenuOption>> childrenByParentId = options.stream()
@@ -161,7 +161,7 @@ public class MenuService {
                 ))
                 .toList();
 
-        return new MenuOptionsResponse(
+        return new MenuOptionGetRes(
                 menu.getMenuId(),
                 menu.getMenuName(),
                 menu.getMenuDescription(),
@@ -183,7 +183,7 @@ public class MenuService {
 
     // POST
     @Transactional
-    public void createMenuCategory(MenuCategoryItemRequest request, JwtUserDetails user) {
+    public void createMenuCategory(MenuCategoryPostReq request, JwtUserDetails user) {
         if (user == null || !EnumUserRole.OWNER.equals(user.getRole())) {
             throw new BusinessException(ErrorCode.ACCESS_DENIED);
         }
@@ -203,13 +203,13 @@ public class MenuService {
     }
 
     @Transactional
-    public void updateMenuCategory(MenuCategoryUpdateRequest request, JwtUserDetails user) {
+    public void updateMenuCategory(MenuCategoryPatchReq request, JwtUserDetails user) {
         MenuCategory category = getOwnedCategory(request.mcId(), user);
         category.changeCategoryName(request.categoryName());
     }
 
     @Transactional
-    public void updateMenuCategoryOrder(List<MenuCategoryOrderRequest> requests, JwtUserDetails user) {
+    public void updateMenuCategoryOrder(List<MenuCategoryOrderPatchReq> requests, JwtUserDetails user) {
         if (user == null || !EnumUserRole.OWNER.equals(user.getRole())) {
             throw new BusinessException(ErrorCode.ACCESS_DENIED);
         }
@@ -238,7 +238,7 @@ public class MenuService {
         menuCategoryRepository.saveAll(categories);
     }
 
-    private MenuCategory toMenuCategory(MenuCategoryItemRequest request, Store store, Integer sortOrder) {
+    private MenuCategory toMenuCategory(MenuCategoryPostReq request, Store store, Integer sortOrder) {
         return MenuCategory.builder()
                 .store(store)
                 .categoryName(request.categoryName())
@@ -247,7 +247,7 @@ public class MenuService {
     }
 
     @Transactional
-    public void createMenu(MultipartFile img, MenuCreateRequest request, JwtUserDetails user) {
+    public void createMenu(MultipartFile img, MenuPostReq request, JwtUserDetails user) {
         MenuCategory category = getOwnedCategory(request.mcId(), user);
         Menu savedMenu = menuRepository.save(toMenu(null, category, null, request));
         if (request.options() != null && !request.options().isEmpty()) {
@@ -272,8 +272,8 @@ public class MenuService {
         }
     }
 
-    private void saveMenuOptions(Long menuId, List<MenuOptionsCreateRequest> optionRequests) {
-        for (MenuOptionsCreateRequest optionRequest : optionRequests) {
+    private void saveMenuOptions(Long menuId, List<MenuOptionDto> optionRequests) {
+        for (MenuOptionDto optionRequest : optionRequests) {
             if (optionRequest.parentId() != null) {
                 if (optionRequest.children() != null && !optionRequest.children().isEmpty()) {
                     throw new BusinessException(ErrorCode.INVALID_MENU_OPTION);
@@ -299,7 +299,7 @@ public class MenuService {
 
 
     @Transactional
-    public void createMenuOptions(Long menuId, List<MenuOptionsCreateRequest> optionRequests, JwtUserDetails user) {
+    public void createMenuOptions(Long menuId, List<MenuOptionDto> optionRequests, JwtUserDetails user) {
         Menu menu = menuRepository.findByMenuId(menuId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.MENU_NOT_FOUND));
         verifyStoreOwner(menu.getMenuCategory().getStore().getStoreId(), user);
@@ -329,7 +329,7 @@ public class MenuService {
     }
 
     //부모옵션 생성
-    private MenuOption toMenuOption(Long menuId, MenuOption parent, MenuOptionsCreateRequest request) {
+    private MenuOption toMenuOption(Long menuId, MenuOption parent, MenuOptionDto request) {
         int optionPrice = parent == null ? 0 : request.optionPrice();
         return MenuOption.builder()
                 .menuId(menuId)
@@ -342,7 +342,7 @@ public class MenuService {
     }
 
     //자식옵션 생성
-    private MenuOption toMenuOption(Long menuId, MenuOption parent, MenuOptionChildRequest request) {
+    private MenuOption toMenuOption(Long menuId, MenuOption parent, MenuOptionChildDto request) {
         return MenuOption.builder()
                 .menuId(menuId)
                 .parent(parent)
@@ -368,7 +368,7 @@ public class MenuService {
     }
 
     // PUT
-    public void updateMenu(MultipartFile img, MenuUpdateRequest request, JwtUserDetails user) {
+    public void updateMenu(MultipartFile img, MenuPutReq request, JwtUserDetails user) {
         Menu currentMenu = menuRepository.findByMenuId(request.menuId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.MENU_NOT_FOUND));
         MenuCategory category = getOwnedCategory(request.mcId(), user);
@@ -388,7 +388,7 @@ public class MenuService {
     }
 
     @Transactional
-    public void updateMenuStatus(MenuStatusUpdateRequest request, JwtUserDetails user) {
+    public void updateMenuStatus(MenuStatusPatchReq request, JwtUserDetails user) {
         if (request.soldOut() == null && request.isHide() == null) {
             throw new BusinessException(ErrorCode.INVALID_MENU_UPDATE);
         }
@@ -416,12 +416,12 @@ public class MenuService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.MENU_STORE_MISMATCH));
     }
 
-    private Menu toMenu(Long menuId, MenuCategory category, String menuImage, MenuCreateRequest request) {
+    private Menu toMenu(Long menuId, MenuCategory category, String menuImage, MenuPostReq request) {
         return toMenu(menuId, category, menuImage, request.menuName(), request.menuDescription(),
                 request.price(), request.soldOut(), request.isHide());
     }
 
-    private Menu toMenu(Long menuId, MenuCategory category, String menuImage, MenuUpdateRequest request) {
+    private Menu toMenu(Long menuId, MenuCategory category, String menuImage, MenuPutReq request) {
         return toMenu(menuId, category, menuImage, request.menuName(), request.menuDescription(),
                 request.price(), request.soldOut(), request.isHide());
     }

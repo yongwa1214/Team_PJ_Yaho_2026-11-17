@@ -4,7 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 
 import java.util.List;
 
-public record MenuOptionsResponse(
+public record MenuOptionGetRes(
         Long menuId,
         String menuName,
         String menuDescription,

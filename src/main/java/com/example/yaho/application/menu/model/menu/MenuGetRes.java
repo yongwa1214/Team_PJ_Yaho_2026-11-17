@@ -1,15 +1,8 @@
 package com.example.yaho.application.menu.model.menu;
 
-import com.fasterxml.jackson.annotation.JsonInclude;
+import com.example.yaho.application.menu.model.category.MenuCategoryWithMenusGetRes;
 
-public record MenuGetRes(
-        Long menuId,
-        String menuName,
-        String menuDescription,
-        Integer price,
-        Integer taxPrice,
-        String menuImage,
-        @JsonInclude(JsonInclude.Include.NON_NULL) Boolean soldOut,
-        @JsonInclude(JsonInclude.Include.NON_NULL) Boolean isHide
-) {
+import java.util.List;
+
+public record MenuGetRes(Long storeId, List<MenuCategoryWithMenusGetRes> categories) {
 }
