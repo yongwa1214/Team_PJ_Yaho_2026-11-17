@@ -307,8 +307,8 @@ public class MenuService {
     }
 
     @Transactional
-    public void updateMenuOption(MenuOptionPutReq request, JwtUserDetails user) {
-        MenuOption option = menuOptionRepository.findById(request.moId())
+    public void updateMenuOption(Long moId, MenuOptionPutReq request, JwtUserDetails user) {
+        MenuOption option = menuOptionRepository.findById(moId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_MENU_OPTION));
         Menu menu = menuRepository.findByMenuId(option.getMenuId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.MENU_NOT_FOUND));

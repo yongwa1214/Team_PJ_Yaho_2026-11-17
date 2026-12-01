@@ -116,11 +116,12 @@ public class MenuController {
     }
 
     //옵션 수정
-    @PutMapping("/owner/menu/option")
+    @PutMapping("/owner/menu/options/{moId}")
     public ResponseEntity<?> updateMenuOption(
+            @PathVariable Long moId,
             @RequestBody @Valid MenuOptionPutReq request,
             @AuthenticationPrincipal JwtUserDetails jwtUserDetails) {
-        menuService.updateMenuOption(request, jwtUserDetails);
+        menuService.updateMenuOption(moId, request, jwtUserDetails);
         return ResponseEntity.ok().build();
     }
 
