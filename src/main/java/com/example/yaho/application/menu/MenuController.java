@@ -1,12 +1,15 @@
 package com.example.yaho.application.menu;
 
-import com.example.yaho.application.menu.model.menu.MenuPostRequest;
+import com.example.yaho.application.menu.model.menu.MenuCreateRequest;
+import com.example.yaho.application.menu.model.menu.MenuUpdateRequest;
+import com.example.yaho.application.menu.model.menu.MenuStatusUpdateRequest;
 import com.example.yaho.application.menu.model.category.MenuCategoryItemRequest;
 import com.example.yaho.application.menu.model.category.MenuCategoryGetRes;
 import com.example.yaho.application.menu.model.category.MenuCategoryUpdateRequest;
 import com.example.yaho.application.menu.model.category.MenuCategoryOrderRequest;
 import com.example.yaho.application.menu.model.option.MenuOptionsResponse;
 import com.example.yaho.application.menu.model.option.MenuOptionsBatchCreateRequest;
+import com.example.yaho.application.menu.model.option.MenuOptionPutReq;
 import com.example.yaho.application.menu.model.menu.StoreMenusResponse;
 import com.example.yaho.configuration.jwt.JwtUserDetails;
 import jakarta.validation.Valid;
@@ -77,7 +80,7 @@ public class MenuController {
     @PostMapping("/owner/menu")
     public ResponseEntity<?> createMenu(
                                            @RequestPart(required = false) MultipartFile img,
-                                           @RequestPart @Valid MenuPostRequest request,
+                                           @RequestPart @Valid MenuCreateRequest request,
                                            @AuthenticationPrincipal JwtUserDetails jwtUserDetails) {
         menuService.createMenu(img, request, jwtUserDetails);
         return ResponseEntity.status(HttpStatus.CREATED).build();
@@ -93,10 +96,11 @@ public class MenuController {
     }
 
     // PUT
+    //메뉴 수정
     @PutMapping("/menu/owner")
     public ResponseEntity<?> updateMenu(
                                            @RequestPart(required = false) MultipartFile img,
-                                           @RequestPart @Valid MenuPostRequest request,
+                                           @RequestPart @Valid MenuUpdateRequest request,
                                            @AuthenticationPrincipal JwtUserDetails jwtUserDetails) {
         menuService.updateMenu( img, request, jwtUserDetails);
         return ResponseEntity.ok().build();
@@ -104,18 +108,35 @@ public class MenuController {
 
     // 카테고리 수정
     @PatchMapping("/owner/menu/category")
-    public ResponseEntity<Void> updateMenuCategory(
+    public ResponseEntity<?> updateMenuCategory(
             @RequestBody @Valid MenuCategoryUpdateRequest request,
             @AuthenticationPrincipal JwtUserDetails jwtUserDetails) {
         menuService.updateMenuCategory(request, jwtUserDetails);
         return ResponseEntity.ok().build();
     }
 
+    //옵션 수정
+    @PutMapping("/owner/menu/option")
+    public ResponseEntity<?> updateMenuOption(
+            @RequestBody @Valid MenuOptionPutReq request,
+            @AuthenticationPrincipal JwtUserDetails jwtUserDetails) {
+        menuService.updateMenuOption(request, jwtUserDetails);
+        return ResponseEntity.ok().build();
+    }
+
     @PatchMapping("/owner/menu/categories/order")
-    public ResponseEntity<Void> updateMenuCategoryOrder(
+    public ResponseEntity<?> updateMenuCategoryOrder(
             @RequestBody @NotEmpty List<@Valid MenuCategoryOrderRequest> request,
             @AuthenticationPrincipal JwtUserDetails jwtUserDetails) {
         menuService.updateMenuCategoryOrder(request, jwtUserDetails);
+        return ResponseEntity.ok().build();
+    }
+
+    @PatchMapping("/owner/menu/status")
+    public ResponseEntity<?> updateMenuStatus(
+            @RequestBody @Valid MenuStatusUpdateRequest request,
+            @AuthenticationPrincipal JwtUserDetails jwtUserDetails) {
+        menuService.updateMenuStatus(request, jwtUserDetails);
         return ResponseEntity.ok().build();
     }
 

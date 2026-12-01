@@ -1,16 +1,20 @@
 package com.example.yaho.application.menu;
 
 import com.example.yaho.application.menu.model.option.MenuOptionsResponse;
-import com.example.yaho.application.menu.model.menu.MenuPostRequest;
+import com.example.yaho.application.menu.model.menu.MenuCreateRequest;
+import com.example.yaho.application.menu.model.menu.MenuUpdateRequest;
+import com.example.yaho.application.menu.model.menu.MenuStatusUpdateRequest;
 import com.example.yaho.application.menu.model.category.CategoryGetRes;
 import com.example.yaho.application.menu.model.menu.MenuGetRes;
-import com.example.yaho.application.menu.model.option.MenuOptionParentsRes;
+import com.example.yaho.application.menu.model.option.MenuOptionGetParentsRes;
 import com.example.yaho.application.menu.model.option.MenuOptionChildGetRes;
 import com.example.yaho.application.menu.model.category.MenuCategoryItemRequest;
 import com.example.yaho.application.menu.model.category.MenuCategoryGetRes;
 import com.example.yaho.application.menu.model.category.MenuCategoryUpdateRequest;
 import com.example.yaho.application.menu.model.category.MenuCategoryOrderRequest;
 import com.example.yaho.application.menu.model.option.MenuOptionsCreateRequest;
+import com.example.yaho.application.menu.model.option.MenuOptionPostReq;
+import com.example.yaho.application.menu.model.option.MenuOptionPutReq;
 import com.example.yaho.application.menu.model.option.MenuOptionChildRequest;
 import com.example.yaho.application.menu.model.menu.StoreMenusResponse;
 import com.example.yaho.application.store.StoreRepository;
@@ -135,10 +139,10 @@ public class MenuService {
                 .filter(option -> option.getParent() != null)
                 .collect(Collectors.groupingBy(option -> option.getParent().getMoId()));
 
-        List<MenuOptionParentsRes> roots = options.stream()
+        List<MenuOptionGetParentsRes> roots = options.stream()
                 .filter(option -> option.getParent() == null)
                 .sorted(Comparator.comparing(MenuOption::getMoId))
-                .map(option -> new MenuOptionParentsRes(
+                .map(option -> new MenuOptionGetParentsRes(
                         option.getMoId(),
                         option.getOptionName(),
                         option.getOptionPrice(),
@@ -187,7 +191,15 @@ public class MenuService {
                 .filter(store -> storeRepository.existsByStoreIdAndUser_UserId(
                         store.getStoreId(), user.getUserId()))
                 .orElseThrow(() -> new BusinessException(ErrorCode.STORE_NOT_FOUND));
-        menuCategoryRepository.save(toMenuCategory(request, ownerStore));
+        Integer sortOrder = request.sortOrder();
+        if (sortOrder == null) {
+            Integer maxSortOrder = menuCategoryRepository.findMaxSortOrderByStoreId(ownerStore.getStoreId());
+            if (maxSortOrder != null && maxSortOrder == Integer.MAX_VALUE) {
+                throw new BusinessException(ErrorCode.INVALID_MENU_CATEGORY);
+            }
+            sortOrder = maxSortOrder == null ? 0 : maxSortOrder + 1;
+        }
+        menuCategoryRepository.save(toMenuCategory(request, ownerStore, sortOrder));
     }
 
     @Transactional
@@ -226,24 +238,37 @@ public class MenuService {
         menuCategoryRepository.saveAll(categories);
     }
 
-    private MenuCategory toMenuCategory(MenuCategoryItemRequest request, Store store) {
+    private MenuCategory toMenuCategory(MenuCategoryItemRequest request, Store store, Integer sortOrder) {
         return MenuCategory.builder()
                 .store(store)
                 .categoryName(request.categoryName())
-                .sortOrder(request.sortOrder())
+                .sortOrder(sortOrder)
                 .build();
     }
 
     @Transactional
-    public void createMenu(MultipartFile img, MenuPostRequest request, JwtUserDetails user) {
+    public void createMenu(MultipartFile img, MenuCreateRequest request, JwtUserDetails user) {
         MenuCategory category = getOwnedCategory(request.mcId(), user);
         Menu savedMenu = menuRepository.save(toMenu(null, category, null, request));
         if (request.options() != null && !request.options().isEmpty()) {
-            saveMenuOptions(savedMenu.getMenuId(), request.options());
+            saveNewMenuOptions(savedMenu.getMenuId(), request.options());
         }
         if (img != null && !img.isEmpty()) {
             String fileName = imgUploadManager.saveMenuPic(savedMenu.getMenuId(), img);
             menuRepository.save(toMenu(savedMenu.getMenuId(), category, fileName, request));
+        }
+    }
+
+    private void saveNewMenuOptions(Long menuId, List<MenuOptionPostReq> optionRequests) {
+        for (MenuOptionPostReq optionRequest : optionRequests) {
+            MenuOption parent = menuOptionRepository.save(toMenuOption(menuId, optionRequest));
+            if (optionRequest.children() == null || optionRequest.children().isEmpty()) {
+                continue;
+            }
+            List<MenuOption> children = optionRequest.children().stream()
+                    .map(child -> toMenuOption(menuId, parent, child))
+                    .toList();
+            menuOptionRepository.saveAll(children);
         }
     }
 
@@ -281,14 +306,37 @@ public class MenuService {
         saveMenuOptions(menuId, optionRequests);
     }
 
+    @Transactional
+    public void updateMenuOption(MenuOptionPutReq request, JwtUserDetails user) {
+        MenuOption option = menuOptionRepository.findById(request.moId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_MENU_OPTION));
+        Menu menu = menuRepository.findByMenuId(option.getMenuId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.MENU_NOT_FOUND));
+        verifyStoreOwner(menu.getMenuCategory().getStore().getStoreId(), user);
+
+        boolean isParent = option.getParent() == null;
+        if (isParent && request.isRequired() == null) {
+            throw new BusinessException(ErrorCode.INVALID_MENU_OPTION);
+        }
+
+        int optionPrice = isParent ? 0 : request.optionPrice();
+        option.updateOption(
+                request.optionName(),
+                optionPrice,
+                calculateTaxPrice(optionPrice),
+                isParent && Boolean.TRUE.equals(request.isRequired())
+        );
+    }
+
     //부모옵션 생성
     private MenuOption toMenuOption(Long menuId, MenuOption parent, MenuOptionsCreateRequest request) {
+        int optionPrice = parent == null ? 0 : request.optionPrice();
         return MenuOption.builder()
                 .menuId(menuId)
                 .parent(parent)
                 .optionName(request.optionName())
-                .optionPrice(request.optionPrice())
-                .taxPrice(calculateTaxPrice(request.optionPrice()))
+                .optionPrice(optionPrice)
+                .taxPrice(calculateTaxPrice(optionPrice))
                 .isRequired(parent == null && request.isRequired())
                 .build();
     }
@@ -305,12 +353,22 @@ public class MenuService {
                 .build();
     }
 
+    private MenuOption toMenuOption(Long menuId, MenuOptionPostReq request) {
+        return MenuOption.builder()
+                .menuId(menuId)
+                .optionName(request.optionName())
+                .optionPrice(0)
+                .taxPrice(calculateTaxPrice(0))
+                .isRequired(request.isRequired())
+                .build();
+    }
+
     private int calculateTaxPrice(Integer price) {
         return (int) Math.round(price * 0.1);
     }
 
     // PUT
-    public void updateMenu(MultipartFile img, MenuPostRequest request, JwtUserDetails user) {
+    public void updateMenu(MultipartFile img, MenuUpdateRequest request, JwtUserDetails user) {
         Menu currentMenu = menuRepository.findByMenuId(request.menuId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.MENU_NOT_FOUND));
         MenuCategory category = getOwnedCategory(request.mcId(), user);
@@ -329,6 +387,24 @@ public class MenuService {
         }
     }
 
+    @Transactional
+    public void updateMenuStatus(MenuStatusUpdateRequest request, JwtUserDetails user) {
+        if (request.soldOut() == null && request.isHide() == null) {
+            throw new BusinessException(ErrorCode.INVALID_MENU_UPDATE);
+        }
+
+        Menu menu = menuRepository.findByMenuId(request.menuId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.MENU_NOT_FOUND));
+        verifyStoreOwner(menu.getMenuCategory().getStore().getStoreId(), user);
+
+        if (request.soldOut() != null) {
+            menu.changeSoldOut(request.soldOut());
+        }
+        if (request.isHide() != null) {
+            menu.changeHide(request.isHide());
+        }
+    }
+
     private MenuCategory getOwnedCategory(Long mcId, JwtUserDetails user) {
         if (user == null || !EnumUserRole.OWNER.equals(user.getRole())) {
             throw new BusinessException(ErrorCode.ACCESS_DENIED);
@@ -340,18 +416,36 @@ public class MenuService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.MENU_STORE_MISMATCH));
     }
 
-    private Menu toMenu(Long menuId, MenuCategory category, String menuImage, MenuPostRequest request) {
-        int taxPrice = (int) Math.round(request.price() * 0.1);
+    private Menu toMenu(Long menuId, MenuCategory category, String menuImage, MenuCreateRequest request) {
+        return toMenu(menuId, category, menuImage, request.menuName(), request.menuDescription(),
+                request.price(), request.soldOut(), request.isHide());
+    }
+
+    private Menu toMenu(Long menuId, MenuCategory category, String menuImage, MenuUpdateRequest request) {
+        return toMenu(menuId, category, menuImage, request.menuName(), request.menuDescription(),
+                request.price(), request.soldOut(), request.isHide());
+    }
+
+    private Menu toMenu(
+            Long menuId,
+            MenuCategory category,
+            String menuImage,
+            String menuName,
+            String menuDescription,
+            Integer price,
+            boolean soldOut,
+            boolean isHide) {
+        int taxPrice = (int) Math.round(price * 0.1);
         return Menu.builder()
                 .menuId(menuId)
                 .menuCategory(category)
-                .menuName(request.menuName())
-                .menuDescription(request.menuDescription())
-                .price(request.price())
+                .menuName(menuName)
+                .menuDescription(menuDescription)
+                .price(price)
                 .taxPrice(taxPrice)
                 .menuImage(menuImage)
-                .soldOut(request.soldOut())
-                .isHide(request.isHide())
+                .soldOut(soldOut)
+                .isHide(isHide)
                 .build();
     }
 

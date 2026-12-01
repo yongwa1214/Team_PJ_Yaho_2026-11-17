@@ -26,6 +26,8 @@ public class UserAddress {
     @Embedded
     private Address address;
 
+
+    @Builder.Default
     @Column(nullable = false)
     private boolean isDefault = false;
 

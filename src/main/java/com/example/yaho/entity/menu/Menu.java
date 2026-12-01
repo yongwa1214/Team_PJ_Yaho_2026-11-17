@@ -44,4 +44,12 @@ public class Menu {
     @Column(nullable = false)
     private Integer taxPrice;
 
+    public void changeSoldOut(boolean soldOut) {
+        this.soldOut = soldOut;
+    }
+
+    public void changeHide(boolean hide) {
+        this.isHide = hide;
+    }
+
 }

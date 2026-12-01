@@ -5,6 +5,7 @@ import org.springframework.http.HttpStatus;
 
 @Getter
 public enum ErrorCode {
+    INVALID_MENU_UPDATE(HttpStatus.BAD_REQUEST, "\uba54\ub274 \uc218\uc815 \uc815\ubcf4\uac00 \uc62c\ubc14\ub974\uc9c0 \uc54a\uc2b5\ub2c8\ub2e4."),
     INVALID_MENU_CATEGORY(HttpStatus.BAD_REQUEST, "\uce74\ud14c\uace0\ub9ac \uc218\uc815 \uc815\ubcf4\uac00 \uc62c\ubc14\ub974\uc9c0 \uc54a\uc2b5\ub2c8\ub2e4."),
     MENU_NOT_FOUND(HttpStatus.NOT_FOUND, "\uba54\ub274\ub97c \ucc3e\uc744 \uc218 \uc5c6\uc2b5\ub2c8\ub2e4."),
     STORE_NOT_FOUND(HttpStatus.NOT_FOUND, "\ub9e4\uc7a5\uc744 \ucc3e\uc744 \uc218 \uc5c6\uc2b5\ub2c8\ub2e4."),

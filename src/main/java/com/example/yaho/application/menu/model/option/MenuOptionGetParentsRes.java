@@ -2,7 +2,7 @@ package com.example.yaho.application.menu.model.option;
 
 import java.util.List;
 
-public record MenuOptionParentsRes(
+public record MenuOptionGetParentsRes(
         Long moId,
         String optionName,
         Integer optionPrice,

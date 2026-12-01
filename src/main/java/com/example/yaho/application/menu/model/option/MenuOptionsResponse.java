@@ -13,6 +13,6 @@ public record MenuOptionsResponse(
         String menuImage,
         boolean soldOut,
         @JsonInclude(JsonInclude.Include.NON_NULL) Boolean isHide,
-        List<MenuOptionParentsRes> options
+        List<MenuOptionGetParentsRes> options
 ) {
 }
