@@ -42,6 +42,14 @@ public class UserController {
 
     */
 
+    @PostMapping("/mypage")
+    public ResponseEntity<?> updateMyPage(
+            @AuthenticationPrincipal JwtUserDetails jwtUserDetails,
+            @Valid @RequestBody UpdateMyPageRequestDto requestDto){
+
+        return ResponseEntity.ok(userService.updateMyPage(jwtUserDetails.getUserId(),requestDto));
+    }
+
     @DeleteMapping("/logout")
     public ResponseEntity<?> logout(HttpServletResponse response) {
         userService.logout(response);
@@ -73,7 +81,7 @@ public class UserController {
         return ResponseEntity.ok(responseDto);
     }
 
-    @GetMapping("/me/detail")
+    @GetMapping("/me/mypage")
     public ResponseEntity<?> getMyInfoDetail(@AuthenticationPrincipal JwtUserDetails jwtUserDetails){
         return ResponseEntity.ok(userService.getMyInfo(jwtUserDetails.getUserId()));
     }
@@ -85,10 +93,10 @@ public class UserController {
         return ResponseEntity.ok().build();
     }
 
-    @GetMapping("/me")
-    public ResponseEntity<?> getMyInfo(@AuthenticationPrincipal JwtUserDetails userDetails){
-        return ResponseEntity.ok(userDetails.getUserId());
-    }
+//    @GetMapping("/me")
+//    public ResponseEntity<?> getMyInfo(@AuthenticationPrincipal JwtUserDetails userDetails){
+//        return ResponseEntity.ok(userDetails.getUserId());
+//    }
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequestDto requestDto, HttpServletResponse response) {
