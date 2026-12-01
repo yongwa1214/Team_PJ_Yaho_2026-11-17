@@ -2,6 +2,44 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.example.yaho.application.user.UserMapper">
 
+    <update id="resetDefaultAddress">
+        UPDATE user_address
+        SET is_default = false
+        WHERE user_id = #{userId}
+    </update>
+
+    <insert id="insertUserAddress" parameterType="com.example.yaho.application.user.model.InsertUserAddressRequestDto">
+        INSERT INTO user_address (
+        user_id,
+        postcode,
+        address,
+        address_detail,
+        is_default,
+        used_at
+        ) VALUES (
+        #{userId},
+        #{postcode},
+        #{address},
+        #{addressDetail},
+        #{isDefault},
+        CURRENT_TIMESTAMP
+        )
+    </insert>
+
+    <select id="findAddressesByUserIdOrderByDefaultAndRegistered" resultType="com.example.yaho.application.user.model.UserAddressResponseDto">
+        SELECT
+        address_id,
+        user_id,
+        postcode,
+        address,
+        address_detail,
+        is_default,
+        used_at
+        FROM user_address
+        WHERE user_id = #{userId}
+        ORDER BY is_default DESC, address_id DESC
+    </select>
+
     <select id="existsByEmail">
         select count(*)
         from users
@@ -23,31 +61,31 @@
         WHERE user_id = #{userId}
     </select>
 
-    <insert id="insertUser">
-        insert into users(
-            role,
-            name,
-            email,
-            password,
-            phone,
-            point,
-            status,
-            login_type,
-            created_at,
-            updated_at
-        ) values(
-            #{role},
-            #{name},
-            #{email},
-            #{password},
-            #{phone},
-            #{point},
-            #{status},
-            #{loginType},
-            CURRENT_TIMESTAMP,
-            CURRENT_TIMESTAMP
-        )
-    </insert>
+<!--    <insert id="insertUser">-->
+<!--        insert into users(-->
+<!--            role,-->
+<!--            name,-->
+<!--            email,-->
+<!--            password,-->
+<!--            phone,-->
+<!--            point,-->
+<!--            status,-->
+<!--            login_type,-->
+<!--            created_at,-->
+<!--            updated_at-->
+<!--        ) values(-->
+<!--            #{role},-->
+<!--            #{name},-->
+<!--            #{email},-->
+<!--            #{password},-->
+<!--            #{phone},-->
+<!--            #{point},-->
+<!--            #{status},-->
+<!--            #{loginType},-->
+<!--            CURRENT_TIMESTAMP,-->
+<!--            CURRENT_TIMESTAMP-->
+<!--        )-->
+<!--    </insert>-->
 
     <select id="findByEmail" parameterType="String" resultType="com.example.yaho.entity.user.Users">
         SELECT
