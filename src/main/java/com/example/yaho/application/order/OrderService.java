@@ -15,21 +15,22 @@ public class OrderService {
     private final OrderMapper orderMapper;
     private final SseService sseService;
 
-
     public Long insertOrder(OrderReq req) {
+
+        // 주문 등록 및 주문 ID 반환
         Long orderId = orderMapper.insertOrder(req);
 
-            sseService.sendNotification(
-                    EnumUserRole.OWNER,
-                    SseEventType.NEW_ORDER,
-                    SseNotificationDto.builder()
-                            .orderId(orderId)
-                            .storeId(req.getUserId())
-                            .userId(req.getUserId())
-                            .build()
+        // 가게 사장에게 신규 주문 알림
+        sseService.sendNotification(
+                EnumUserRole.OWNER,
+                SseEventType.NEW_ORDER,
+                SseNotificationDto.builder()
+                        .orderId(orderId)
+                        .storeId(req.getStoreId())
+                        .userId(req.getUserId())
+                        .build()
+        );
 
-            );
-
-        return 1L;
+        return orderId;
     }
 }
