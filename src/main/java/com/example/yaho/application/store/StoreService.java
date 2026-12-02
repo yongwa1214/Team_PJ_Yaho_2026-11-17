@@ -1,9 +1,12 @@
+
 package com.example.yaho.application.store;
 
+import com.example.yaho.application.store.model.GetStoreDetailRes;
+import com.example.yaho.application.store.model.GetStoreSalesReq;
 import com.example.yaho.application.store.model.GetStoreSearchReq;
-import com.example.yaho.application.store.model.PostStoreReq;
-import com.example.yaho.application.store.model.PostStoreEventReq;
 import com.example.yaho.application.store.model.PatchStoreOpenReq;
+import com.example.yaho.application.store.model.PostStoreEventReq;
+import com.example.yaho.application.store.model.PostStoreReq;
 import com.example.yaho.application.user.UserRepository;
 import com.example.yaho.entity.Address;
 import com.example.yaho.entity.store.Store;
@@ -180,7 +183,7 @@ public class StoreService {
         storeRepository.save(updatedStore);
     }
 
-    // 음식점 카테고리 조회
+    // 가게 카테고리 조회
     public List<String> getCategories() {
         return storeMapper.getCategories();
     }
@@ -208,5 +211,68 @@ public class StoreService {
         }
 
         return storeMapper.searchStores(req);
+    }
+
+    // 가게 상세 조회 (비로그인 가능)
+    public GetStoreDetailRes getStoreDetail(Long storeId) {
+
+        Store store = storeRepository.findById(storeId)
+                .orElseThrow(() -> new IllegalArgumentException("가게 정보가 없습니다."));
+
+        return GetStoreDetailRes.builder()
+                .storeId(store.getStoreId())
+                .storeName(store.getStoreName())
+                .storeImage(store.getStoreImage())
+                .address(store.getAddress())
+                .storeDescription(store.getStoreDescription())
+                .openHours(store.getOpenHours())
+                .closeHours(store.getCloseHours())
+                .storeScore(store.getStoreScore())
+                .minOrderPrice(store.getMinOrderPrice())
+                .deliveryFee(store.getDeliveryFee())
+                .build();
+    }
+
+    // 가게 매출 조회 (본인 가게만 조회 가능)
+    public List<Map<String, Object>> getStoreSales(
+            Long storeId,
+            Long userId,
+            GetStoreSalesReq req
+    ) {
+
+        if (storeId == null) {
+            throw new IllegalArgumentException("가게 ID가 필요합니다.");
+        }
+
+        if (userId == null) {
+            throw new IllegalArgumentException("로그인 정보가 없습니다.");
+        }
+
+        // 본인 소유 가게인지 확인
+        if (!storeRepository.existsByStoreIdAndUser_UserId(storeId, userId)) {
+            throw new IllegalArgumentException("본인 가게만 조회할 수 있습니다.");
+        }
+
+        if (req == null
+                || req.getStartDate() == null
+                || req.getEndDate() == null) {
+            throw new IllegalArgumentException("조회 시작일과 종료일을 입력해주세요.");
+        }
+
+        if (req.getStartDate().isAfter(req.getEndDate())) {
+            throw new IllegalArgumentException("시작일은 종료일보다 늦을 수 없습니다.");
+        }
+
+        if (!"DAILY".equals(req.getPeriod())
+                && !"MONTHLY".equals(req.getPeriod())) {
+            throw new IllegalArgumentException("조회 방식은 DAILY 또는 MONTHLY만 가능합니다.");
+        }
+
+        return storeMapper.getStoreSales(
+                storeId,
+                req.getStartDate(),
+                req.getEndDate(),
+                req.getPeriod()
+        );
     }
 }

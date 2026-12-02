@@ -1,6 +1,7 @@
 
 package com.example.yaho.application.store;
 
+import com.example.yaho.application.store.model.GetStoreSalesReq;
 import com.example.yaho.application.store.model.GetStoreSearchReq;
 import com.example.yaho.application.store.model.PostStoreReq;
 import com.example.yaho.application.store.model.PostStoreEventReq;
@@ -24,12 +25,10 @@ public class StoreController {
     // OWNER 로그인 확인
     private ResponseEntity<?> checkOwner(JwtUserDetails jwtUserDetails) {
 
-        // 로그인하지 않은 경우
         if (jwtUserDetails == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
 
-        // OWNER가 아닌 경우
         if (jwtUserDetails.getRole() != EnumUserRole.OWNER) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
@@ -37,7 +36,7 @@ public class StoreController {
         return null;
     }
 
-    // 음식점 등록 (OWNER 로그인 필수)
+    // 음식점 등록
     @PostMapping("/info")
     public ResponseEntity<?> saveStore(
             @RequestPart MultipartFile img,
@@ -53,7 +52,7 @@ public class StoreController {
         return ResponseEntity.status(HttpStatus.OK).build();
     }
 
-    // 가게 정보 조회 (OWNER 로그인 필수)
+    // 가게 정보 조회
     @GetMapping("/info")
     public ResponseEntity<?> getStoreInfo(
             @AuthenticationPrincipal JwtUserDetails jwtUserDetails) {
@@ -68,7 +67,7 @@ public class StoreController {
         );
     }
 
-    // 가게 정보 수정 (OWNER 로그인 필수)
+    // 가게 정보 수정
     @PutMapping("/info")
     public ResponseEntity<?> updateStoreInfo(
             @RequestBody PostStoreReq postStoreReq,
@@ -83,7 +82,7 @@ public class StoreController {
         return ResponseEntity.ok().build();
     }
 
-    // 이벤트 등록 (OWNER 로그인 필수)
+    // 이벤트 등록
     @PostMapping("/event")
     public ResponseEntity<?> saveStoreEvent(
             @RequestBody PostStoreEventReq req,
@@ -98,7 +97,7 @@ public class StoreController {
         return ResponseEntity.ok().build();
     }
 
-    // 이벤트 수정 (OWNER 로그인 필수)
+    // 이벤트 수정
     @PutMapping("/event")
     public ResponseEntity<?> updateStoreEvent(
             @RequestBody PostStoreEventReq req,
@@ -113,7 +112,7 @@ public class StoreController {
         return ResponseEntity.ok().build();
     }
 
-    // 가게 영업 상태 변경 (OWNER 로그인 필수)
+    // 가게 영업 상태 변경
     @PatchMapping("/event")
     public ResponseEntity<?> updateStoreOpen(
             @RequestBody PatchStoreOpenReq req,
@@ -128,17 +127,46 @@ public class StoreController {
         return ResponseEntity.ok().build();
     }
 
-    // 음식점 카테고리 조회 (로그인 불필요)
+    // 음식점 카테고리 조회
     @GetMapping("/category")
     public ResponseEntity<?> getCategories() {
         return ResponseEntity.ok(storeService.getCategories());
     }
 
-    // 음식점 검색 (로그인 불필요)
+    // 음식점 검색
     @GetMapping("/search")
     public ResponseEntity<?> searchStores(
             @ModelAttribute GetStoreSearchReq req) {
 
         return ResponseEntity.ok(storeService.searchStores(req));
+    }
+
+    // 가게 상세 조회
+    @GetMapping("/{storeId}")
+    public ResponseEntity<?> getStoreDetail(
+            @PathVariable Long storeId) {
+
+        return ResponseEntity.ok(storeService.getStoreDetail(storeId));
+    }
+
+    // 가게 매출 조회 (OWNER 로그인 및 본인 가게 확인)
+    @GetMapping("/{storeId}/sales")
+    public ResponseEntity<?> getStoreSales(
+            @PathVariable Long storeId,
+            @ModelAttribute GetStoreSalesReq req,
+            @AuthenticationPrincipal JwtUserDetails jwtUserDetails) {
+
+        ResponseEntity<?> authError = checkOwner(jwtUserDetails);
+        if (authError != null) {
+            return authError;
+        }
+
+        return ResponseEntity.ok(
+                storeService.getStoreSales(
+                        storeId,
+                        jwtUserDetails.getUserId(),
+                        req
+                )
+        );
     }
 }

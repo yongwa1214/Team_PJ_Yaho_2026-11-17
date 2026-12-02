@@ -89,4 +89,21 @@
 
     </select>
 
+    <!-- 가게 매출 조회 -->
+    <select id="getStoreSales" resultType="map">
+        SELECT
+        DATE_TRUNC(
+        CASE WHEN #{period} = 'MONTHLY' THEN 'month' ELSE 'day' END,
+        o.created_at
+        ) AS sales_date,
+        COALESCE(SUM(o.total_price), 0) AS total_sales,
+        COUNT(o.order_id) AS order_count
+        FROM public."order" o
+        WHERE o.store_id = #{storeId}
+        AND o.created_at >= #{startDate}
+        AND o.created_at &lt; (CAST(#{endDate} AS date) + INTERVAL '1 day')
+        GROUP BY 1
+        ORDER BY 1 ASC
+    </select>
+
 </mapper>
