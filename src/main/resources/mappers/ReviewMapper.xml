@@ -2,4 +2,65 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.example.yaho.application.review.ReviewMapper">
 
+    <select id="findStoreReviews" resultType="com.example.yaho.application.review.model.StoreReviewItem">
+        SELECT
+        r.review_id AS reviewId,
+        u.name AS reviewerName,
+        r.score AS score,
+        r.user_comment AS userComment,
+        r.owner_comment AS ownerComment,
+        r.created_at AS createdAt
+        FROM review r
+        INNER JOIN "order" o ON r.order_id = o.order_id
+        INNER JOIN users u ON r.user_id = u.user_id
+        WHERE o.store_id = #{storeId}
+        AND r.is_hide = false
+        <choose>
+            <when test="sort == 'ratingDesc'">
+                ORDER BY r.score DESC, r.created_at DESC
+            </when>
+            <when test="sort == 'ratingAsc'">
+                ORDER BY r.score ASC, r.created_at DESC
+            </when>
+            <otherwise>
+                ORDER BY r.created_at DESC
+            </otherwise>
+        </choose>
+    </select>
+
+    <select id="findOrderStatusByOrderIdAndUserId" resultType="string">
+        SELECT order_status
+        FROM "order"
+        WHERE order_id = #{orderId}
+        AND user_id = #{userId}
+    </select>
+
+    <select id="countByOrderId" resultType="int">
+        SELECT COUNT(*)
+        FROM review
+        WHERE order_id = #{orderId}
+    </select>
+
+    <insert id="insertReview">
+        INSERT INTO review (
+        user_id,
+        order_id,
+        user_comment,
+        owner_comment,
+        score,
+        is_hide,
+        created_at,
+        updated_at
+        ) VALUES (
+        #{userId},
+        #{request.orderId},
+        #{request.userComment},
+        NULL,
+        #{request.score},
+        false,
+        NOW(),
+        NOW()
+        )
+    </insert>
+
 </mapper>
