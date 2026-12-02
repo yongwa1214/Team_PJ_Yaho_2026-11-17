@@ -42,6 +42,18 @@ public class UserController {
 
     */
 
+    @PutMapping("/password")
+    public ResponseEntity<?> updatePassword(
+            @AuthenticationPrincipal JwtUserDetails jwtUserDetails,
+            @Valid @RequestBody UpdatePasswordRequestDto requestDto){
+        if (jwtUserDetails == null){
+            throw new IllegalArgumentException("로그인이 필요한 요청입니다.");
+        }
+
+        userService.updatePassword(jwtUserDetails.getUserId(), requestDto);
+        return ResponseEntity.ok().build();
+    }
+
     @PutMapping("/mypage")
     public ResponseEntity<Void> updateMyPage(
             @AuthenticationPrincipal JwtUserDetails jwtUserDetails,

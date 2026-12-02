@@ -28,6 +28,24 @@ public class UserService {
     private final JwtProvider jwtProvider;
     private final ConstJwt constJwt;
 
+    public void updatePassword(Long userId, UpdatePasswordRequestDto requestDto) {
+        Users user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
+
+        if (!requestDto.getNewPassword().equals(requestDto.getConfirmNewPassword())){
+            throw new IllegalArgumentException("새 비밀번호와 새 비밀번호 확인이 일치하지 않습니다.");
+        }
+        if (passwordEncoder.matches(requestDto.getCurrentPassword(), user.getPassword())){
+            throw new IllegalArgumentException("기존 비밀번호가 일치하지 않습니다.");
+        }
+        if (passwordEncoder.matches(requestDto.getNewPassword(), user.getPassword())){
+            throw new IllegalArgumentException("기존 비밀번호와 동일하게 변경할 수 없습니다.");
+        }
+
+        user.setPassword(passwordEncoder.encode(requestDto.getNewPassword()));
+        userRepository.save(user);
+    }
+
     public void updateMyPage(Long userId, UpdateMyPageRequestDto requestDto) {
         Users user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
