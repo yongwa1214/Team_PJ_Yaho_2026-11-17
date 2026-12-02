@@ -21,6 +21,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -42,8 +43,9 @@ public class CartService {
         }
 
         Menu menu = menuRepository.findById(cartPostReq.getMenuId())
+                .filter(found -> !found.isDeleted())
                 .orElseThrow(() -> new IllegalArgumentException("메뉴를 찾을 수 없습니다."));
-        Store store = menu.getMenuCategory().getStore();
+        Store store = menu.getStore();
         if (!store.getStoreId().equals(cartPostReq.getStoreId())) {
             throw new IllegalArgumentException("메뉴와 매장 정보가 일치하지 않습니다.");
         }
@@ -68,7 +70,8 @@ public class CartService {
 
             menuOptions = menuOptionRepository.findAllById(optionIds);
             if (menuOptions.size() != optionIds.size()
-                    || menuOptions.stream().anyMatch(option -> !option.getMenuId().equals(menu.getMenuId()))) {
+                    || menuOptions.stream().anyMatch(option -> option.isDeleted()
+                            || !option.getMenuId().equals(menu.getMenuId()))) {
                 throw new BusinessException(ErrorCode.INVALID_MENU_OPTION);
             }
         }
@@ -131,6 +134,25 @@ public class CartService {
         Cart cart = cartRepository.findByCartIdAndUserId(req.getCartId(), userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.CART_ITEM_NOT_FOUND));
         cart.changeQuantity(req.getQuantity());
+    }
+
+
+    // 메뉴가 삭제되면 해당 메뉴를 담은 장바구니 항목을 옵션과 함께 완전 삭제한다.
+    @Transactional
+    public void deleteCartsByMenuIds(Collection<Long> menuIds) {
+        if (menuIds.isEmpty()) {
+            return;
+        }
+        cartRepository.deleteAll(cartRepository.findAllByMenuIds(menuIds));
+    }
+
+    // 옵션이 삭제되면 해당 옵션을 담은 장바구니 항목을 완전 삭제한다.
+    @Transactional
+    public void deleteCartsByMenuOptionIds(Collection<Long> menuOptionIds) {
+        if (menuOptionIds.isEmpty()) {
+            return;
+        }
+        cartRepository.deleteAll(cartRepository.findAllByMenuOptionIds(menuOptionIds));
     }
 
 

@@ -1,10 +1,9 @@
 package com.example.yaho.entity.menu;
 
+import com.example.yaho.configuration.enumCode.model.menu.EnumMenuStatus;
 import com.example.yaho.entity.store.Store;
 import jakarta.persistence.*;
 import lombok.*;
-
-import java.util.ArrayList;
 
 @Entity
 @Getter
@@ -17,8 +16,14 @@ public class Menu {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long menuId;
 
+    // 메뉴의 소유 가게. 카테고리가 삭제되어도 가게 소속은 유지된다.
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "mc_id", nullable = false)
+    @JoinColumn(name = "store_id")
+    private Store store;
+
+    // 카테고리 삭제 시 연결이 끊어지므로 null 허용
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "mc_id")
     private MenuCategory menuCategory;
 
     @Column(length = 100, nullable = false)
@@ -33,23 +38,37 @@ public class Menu {
     @Column(length = 500)
     private String menuImage;
 
+    // EnumMenuStatus.CodeConverter(autoApply)로 소문자 code가 저장된다.
     @Builder.Default
-    @Column(nullable = false)
-    private boolean soldOut = false;
-
-    @Builder.Default
-    @Column(nullable = false)
-    private boolean isHide = false;
+    @Column(nullable = false, length = 20, columnDefinition = "VARCHAR(20) NOT NULL DEFAULT 'on_sale'")
+    private EnumMenuStatus status = EnumMenuStatus.ON_SALE;
 
     @Column(nullable = false)
     private Integer taxPrice;
 
-    public void changeSoldOut(boolean soldOut) {
-        this.soldOut = soldOut;
+    public void putOnSale() {
+        this.status = EnumMenuStatus.ON_SALE;
     }
 
-    public void changeHide(boolean hide) {
-        this.isHide = hide;
+    public void soldOut() {
+        this.status = EnumMenuStatus.SOLD_OUT;
     }
 
+    public void hide() {
+        this.status = EnumMenuStatus.HIDDEN;
+    }
+
+    // soft delete: 상태만 변경하고 업로드 이미지는 삭제되므로 이미지 정보도 비운다.
+    public void delete() {
+        this.status = EnumMenuStatus.DELETED;
+        this.menuImage = null;
+    }
+
+    public boolean isDeleted() {
+        return EnumMenuStatus.DELETED.equals(this.status);
+    }
+
+    public void detachCategory() {
+        this.menuCategory = null;
+    }
 }

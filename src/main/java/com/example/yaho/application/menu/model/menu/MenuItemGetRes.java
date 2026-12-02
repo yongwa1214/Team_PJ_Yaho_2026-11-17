@@ -1,6 +1,6 @@
 package com.example.yaho.application.menu.model.menu;
 
-import com.fasterxml.jackson.annotation.JsonInclude;
+import com.example.yaho.configuration.enumCode.model.menu.EnumMenuStatus;
 
 public record MenuItemGetRes(
         Long menuId,
@@ -9,7 +9,6 @@ public record MenuItemGetRes(
         Integer price,
         Integer taxPrice,
         String menuImage,
-        @JsonInclude(JsonInclude.Include.NON_NULL) Boolean soldOut,
-        @JsonInclude(JsonInclude.Include.NON_NULL) Boolean isHide
+        EnumMenuStatus status
 ) {
 }

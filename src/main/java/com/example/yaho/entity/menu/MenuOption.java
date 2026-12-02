@@ -1,5 +1,6 @@
 package com.example.yaho.entity.menu;
 
+import com.example.yaho.configuration.enumCode.model.menu.EnumMenuStatus;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.Comment;
@@ -41,6 +42,18 @@ public class MenuOption {
 
     @Column(nullable = false)
     private Integer taxPrice;
+
+    @Builder.Default
+    @Column(nullable = false, length = 20, columnDefinition = "VARCHAR(20) NOT NULL DEFAULT 'on_sale'")
+    private EnumMenuStatus status = EnumMenuStatus.ON_SALE;
+
+    public void delete() {
+        this.status = EnumMenuStatus.DELETED;
+    }
+
+    public boolean isDeleted() {
+        return EnumMenuStatus.DELETED.equals(this.status);
+    }
 
     public void updateOption(String optionName, Integer optionPrice, Integer taxPrice, boolean isRequired) {
         this.optionName = optionName;

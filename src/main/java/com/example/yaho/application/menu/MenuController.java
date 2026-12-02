@@ -143,4 +143,31 @@ public class MenuController {
 
 
     // DELETE
+    // 카테고리 삭제 (소속 메뉴는 삭제하지 않고 카테고리 연결만 끊음), 예: DELETE /owner/menu/categories?ids=1,2,3
+    @DeleteMapping("/owner/menu/categories")
+    public ResponseEntity<?> deleteMenuCategories(
+            @RequestParam @NotEmpty List<Long> ids,
+            @AuthenticationPrincipal JwtUserDetails jwtUserDetails) {
+        menuService.deleteMenuCategories(ids, jwtUserDetails);
+        return ResponseEntity.ok().build();
+    }
+
+    // 메뉴 삭제 (하위 옵션도 함께 삭제), 예: DELETE /owner/menus?ids=1,2,3
+    @DeleteMapping("/owner/menus")
+    public ResponseEntity<?> deleteMenus(
+            @RequestParam @NotEmpty List<Long> ids,
+            @AuthenticationPrincipal JwtUserDetails jwtUserDetails) {
+        menuService.deleteMenus(ids, jwtUserDetails);
+        return ResponseEntity.ok().build();
+    }
+
+    // 옵션 삭제 (parent 삭제 시 child도 함께 삭제), 예: DELETE /owner/menu/{menuId}/options?ids=1,2
+    @DeleteMapping("/owner/menu/{menuId}/options")
+    public ResponseEntity<?> deleteMenuOptions(
+            @PathVariable Long menuId,
+            @RequestParam @NotEmpty List<Long> ids,
+            @AuthenticationPrincipal JwtUserDetails jwtUserDetails) {
+        menuService.deleteMenuOptions(menuId, ids, jwtUserDetails);
+        return ResponseEntity.ok().build();
+    }
 }

@@ -1,10 +1,12 @@
 package com.example.yaho.application.menu;
 
+import com.example.yaho.configuration.enumCode.model.menu.EnumMenuStatus;
 import com.example.yaho.entity.menu.Menu;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -12,22 +14,34 @@ public interface MenuRepository extends JpaRepository<Menu, Long> {
 
     @Query("""
             SELECT m FROM Menu m
-            WHERE m.menuCategory.store.storeId = :storeId
-              AND m.isHide = false
+            WHERE m.store.storeId = :storeId
+              AND m.status IN :statuses
             ORDER BY m.menuId ASC
             """)
-    List<Menu> findVisibleByStoreId(@Param("storeId") Long storeId);
-
-    @Query("SELECT m FROM Menu m WHERE m.menuCategory.store.storeId = :storeId ORDER BY m.menuId ASC")
-    List<Menu> findAllByStoreId(@Param("storeId") Long storeId);
+    List<Menu> findAllByStoreIdAndStatusIn(
+            @Param("storeId") Long storeId,
+            @Param("statuses") Collection<EnumMenuStatus> statuses);
 
     @Query("""
             SELECT m FROM Menu m
             WHERE m.menuId = :menuId
-              AND m.isHide = false
+              AND m.status IN :statuses
             """)
-    Optional<Menu> findVisibleByMenuId(@Param("menuId") Long menuId);
+    Optional<Menu> findByMenuIdAndStatusIn(
+            @Param("menuId") Long menuId,
+            @Param("statuses") Collection<EnumMenuStatus> statuses);
 
-    @Query("SELECT m FROM Menu m WHERE m.menuId = :menuId")
-    Optional<Menu> findByMenuId(@Param("menuId") Long menuId);
+    // 삭제 대상 조회 (카테고리/가게 소유 검증을 위해 함께 로딩)
+    @Query("""
+            SELECT m FROM Menu m
+            JOIN FETCH m.store
+            WHERE m.menuId IN :menuIds
+              AND m.status <> :status
+            """)
+    List<Menu> findAllWithStoreByMenuIdInAndStatusNot(
+            @Param("menuIds") Collection<Long> menuIds,
+            @Param("status") EnumMenuStatus status);
+
+    // 카테고리 삭제 시 연결 해제 대상 (이미 삭제 상태인 메뉴도 카테고리 FK를 가지고 있을 수 있음)
+    List<Menu> findAllByMenuCategory_McIdIn(Collection<Long> mcIds);
 }
