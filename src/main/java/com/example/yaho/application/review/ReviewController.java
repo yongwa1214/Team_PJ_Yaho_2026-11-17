@@ -1,6 +1,8 @@
 package com.example.yaho.application.review;
 
 import com.example.yaho.application.review.model.ReviewCreateRequest;
+import com.example.yaho.application.review.model.ReviewReplyRequest;
+import com.example.yaho.application.review.model.ReviewUpdateRequest;
 import com.example.yaho.application.review.model.StoreReviewResponse;
 import com.example.yaho.configuration.jwt.JwtUserDetails;
 import jakarta.validation.Valid;
@@ -14,6 +16,46 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class ReviewController {
     private final ReviewService reviewService;
+
+    @PutMapping("/review/{reviewId}/reply")
+    public ResponseEntity<?> softdeleteReview(
+            @AuthenticationPrincipal JwtUserDetails jwtUserDetails,
+            @PathVariable Long reviewId,
+            @RequestBody ReviewReplyRequest request
+    ){
+        if (jwtUserDetails == null){
+            throw new IllegalArgumentException("로그인이 필요한 요청입니다.");
+        }
+
+        reviewService.softdeleteReview(jwtUserDetails.getUserId(), reviewId, request);
+        return ResponseEntity.ok().build();
+    }
+
+    @DeleteMapping("/review/{reviewId}")
+    public ResponseEntity<?> deleteReview(
+            @AuthenticationPrincipal JwtUserDetails jwtUserDetails,
+            @PathVariable Long reviewId
+    ){
+        if (jwtUserDetails == null){
+            throw new IllegalArgumentException("로그인이 필요한 요청입니다.");
+        }
+
+        reviewService.deleteReview(jwtUserDetails.getUserId(),reviewId);
+        return ResponseEntity.ok().build();
+    }
+
+    @PutMapping("/review/{reviewId}")
+    public ResponseEntity<?> updateReview(
+            @AuthenticationPrincipal JwtUserDetails jwtUserDetails,
+            @PathVariable Long reviewId,
+            @Valid @RequestBody ReviewUpdateRequest request
+    ){
+        if (jwtUserDetails == null){
+            throw new IllegalArgumentException("로그인이 필요한 요청입니다.");
+        }
+        reviewService.updateReview(jwtUserDetails.getUserId(),reviewId, request);
+        return ResponseEntity.ok().build();
+    }
 
     @PostMapping("/review")
     public ResponseEntity<Void> createReview(

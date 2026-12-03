@@ -1,8 +1,6 @@
 package com.example.yaho.application.review;
 
-import com.example.yaho.application.review.model.ReviewCreateRequest;
-import com.example.yaho.application.review.model.StoreReviewItem;
-import com.example.yaho.application.review.model.StoreReviewResponse;
+import com.example.yaho.application.review.model.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -14,6 +12,46 @@ import java.util.List;
 public class ReviewService {
 
     private final ReviewMapper reviewMapper;
+
+    public void softdeleteReview(Long userId, Long reviewId, ReviewReplyRequest request) {
+        Long storeOwnerId = reviewMapper.findStoreOwnerIdByReviewId(reviewId);
+        if (storeOwnerId == null) {
+            throw new IllegalArgumentException("해당 리뷰가 존재하지 않습니다.");
+        }
+        if (storeOwnerId.equals(userId)) {
+            throw new IllegalArgumentException("해당 가게의 사장님만 답글을 등록하거나 삭제할 수 있습니다.");
+        }
+
+        String rawComment = request != null ? request.getOwnerComment() : null;
+        String normalizedComment = (rawComment == null || rawComment.trim().isEmpty())
+                ? null
+                : rawComment.trim();
+
+        reviewMapper.softdeleteReview(reviewId, normalizedComment);
+    }
+
+    public void deleteReview(Long userId, Long reviewId){
+        Long writerId = reviewMapper.findUserIdByReviewId(reviewId);
+        if (writerId == null){
+            throw  new IllegalArgumentException("해당 리뷰가 존재하지 않습니다.");
+        }
+        if (!writerId.equals(userId)){
+            throw new IllegalArgumentException("본인이 작성한 리뷰만 삭제할 수 있습니다.");
+        }
+        reviewMapper.deleteReview(reviewId);
+    }
+
+    public void updateReview(Long userId, Long reviewId, ReviewUpdateRequest request) {
+        Long writerId = reviewMapper.findUserIdByReviewId(reviewId);
+        if (writerId == null) {
+            throw new IllegalArgumentException("해당 리뷰가 존재하지 않습니다.");
+        }
+        if (!writerId.equals(userId)) {
+            throw new IllegalArgumentException("본인이 작성한 리뷰만 수정할 수 있습니다.");
+        }
+
+        reviewMapper.updateReview(reviewId, request);
+    }
 
     public void createReview(Long userId, ReviewCreateRequest request) {
         String orderStatus = reviewMapper.findOrderStatusByOrderIdAndUserId(request.getOrderId(), userId);

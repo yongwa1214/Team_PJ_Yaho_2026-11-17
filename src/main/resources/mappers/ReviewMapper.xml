@@ -2,6 +2,40 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.example.yaho.application.review.ReviewMapper">
 
+    <select id="findStoreOwnerIdByReviewId" resultType="long">
+        select s.user_id
+        from review r
+        inner join "order" o on r.order_id = o.order_id
+        inner join store s on o.store_id = s.store_id
+        where r.review_id = #{reviewId}
+    </select>
+
+    <update id="softdeleteReview">
+        update review
+        set owner_comment = #{ownerComment},
+            updated_at = now()
+        where review_id = #{reviewId}
+    </update>
+
+    <delete id="deleteReview">
+        delete from review
+        where review_id = #{reviewId}
+    </delete>
+
+    <update id="updateReview">
+        update review
+        set score = #{request.score},
+            user_comment = #{request.userComment},
+            updated_at = now()
+        where review_id = #{reviewId}
+    </update>
+
+    <select id="findUserIdByReviewId" resultType="long">
+        select user_id
+        from review
+        where review_id = #{reviewId}
+    </select>
+
     <select id="findStoreReviews" resultType="com.example.yaho.application.review.model.StoreReviewItem">
         SELECT
         r.review_id AS reviewId,
