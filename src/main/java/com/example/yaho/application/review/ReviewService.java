@@ -70,18 +70,23 @@ public class ReviewService {
         reviewMapper.insertReview(userId, request);
     }
 
-    public StoreReviewResponse getStoreReviews(Long storeId, String sort) {
-        List<StoreReviewItem> reviews = reviewMapper.findStoreReviews(storeId, sort);
+    public StoreReviewResponse getStoreReviews(Long storeId, String sort, int page, int size) {
+        int safePage = Math.max(page, 1);
+        int safeSize = Math.max(size, 1);
+        int offset = (safePage - 1) * safeSize;
+
+        List<StoreReviewItem> reviews = reviewMapper.findStoreReviews(storeId, sort, safeSize, offset);
         if (reviews == null) {
             reviews = Collections.emptyList();
         }
 
-        int totalCount = reviews.size();
+        List<Integer> allScores = reviewMapper.findStoreReviewScores(storeId);
+        int totalCount = allScores != null ? allScores.size() : 0;
         double averageScore = 0.0;
         if (totalCount > 0) {
             int sum = 0;
-            for (StoreReviewItem item : reviews) {
-                sum += item.getScore() != null ? item.getScore() : 0;
+            for (Integer score : allScores) {
+                sum += score != null ? score : 0;
             }
             double rawAvg = (double) sum / totalCount;
             averageScore = Math.round(rawAvg * 10.0) / 10.0;

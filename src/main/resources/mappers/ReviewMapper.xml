@@ -60,6 +60,15 @@
                 ORDER BY r.created_at DESC
             </otherwise>
         </choose>
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="findStoreReviewScores" resultType="int">
+        SELECT r.score
+        FROM review r
+        INNER JOIN "order" o ON r.order_id = o.order_id
+        WHERE o.store_id = #{storeId}
+        AND r.is_hide = false
     </select>
 
     <select id="findOrderStatusByOrderIdAndUserId" resultType="string">

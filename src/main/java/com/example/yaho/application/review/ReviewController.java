@@ -72,8 +72,10 @@ public class ReviewController {
     @GetMapping("/store/{storeId}/reviews")
     public ResponseEntity<?> getStoreReviews(
             @PathVariable Long storeId,
-            @RequestParam(defaultValue = "latest") String sort){
-        StoreReviewResponse response = reviewService.getStoreReviews(storeId, sort);
+            @RequestParam(defaultValue = "latest") String sort,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int pageSize){
+        StoreReviewResponse response = reviewService.getStoreReviews(storeId, sort, page, pageSize);
         return ResponseEntity.ok(response);
     }
 

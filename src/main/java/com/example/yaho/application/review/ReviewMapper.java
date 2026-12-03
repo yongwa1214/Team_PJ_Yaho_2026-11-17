@@ -22,7 +22,13 @@ public interface ReviewMapper {
 
     Long findUserIdByReviewId(Long reviewId);
 
-    List<StoreReviewItem> findStoreReviews( Long storeId,  String sort);
+    List<StoreReviewItem> findStoreReviews(
+            Long storeId,
+            String sort,
+            int limit,
+            int offset);
+
+    List<Integer> findStoreReviewScores( Long storeId);
 
     String findOrderStatusByOrderIdAndUserId( Long orderId,  Long userId);
 
