@@ -7,6 +7,7 @@ import com.example.yaho.application.cart.model.CartPutReq;
 import com.example.yaho.application.menu.MenuOptionRepository;
 import com.example.yaho.application.menu.MenuRepository;
 import com.example.yaho.application.user.UserRepository;
+import com.example.yaho.configuration.enumCode.model.menu.EnumMenuStatus;
 import com.example.yaho.configuration.enumCode.model.user.EnumUserRole;
 import com.example.yaho.configuration.exception.BusinessException;
 import com.example.yaho.configuration.exception.ErrorCode;
@@ -45,6 +46,9 @@ public class CartService {
         Menu menu = menuRepository.findById(cartPostReq.getMenuId())
                 .filter(found -> !found.isDeleted())
                 .orElseThrow(() -> new IllegalArgumentException("메뉴를 찾을 수 없습니다."));
+        if (!EnumMenuStatus.ON_SALE.equals(menu.getStatus())) {
+            throw new IllegalArgumentException("판매중인 메뉴만 장바구니에 담을 수 있습니다.");
+        }
         Store store = menu.getStore();
         if (!store.getStoreId().equals(cartPostReq.getStoreId())) {
             throw new IllegalArgumentException("메뉴와 매장 정보가 일치하지 않습니다.");
@@ -120,6 +124,7 @@ public class CartService {
                             .menuImage(cart.getMenu().getMenuImage())
                             .price(cart.getMenu().getPrice())
                             .quantity(cart.getQuantity())
+                            .status(cart.getMenu().getStatus())
                             .options(options)
                             .build();
                 })
@@ -137,7 +142,7 @@ public class CartService {
     }
 
 
-    // 메뉴가 삭제되면 해당 메뉴를 담은 장바구니 항목을 옵션과 함께 완전 삭제한다.
+    // 메뉴가 삭제되거나 숨김 처리되면 해당 메뉴를 담은 장바구니 항목을 옵션과 함께 완전 삭제한다.
     @Transactional
     public void deleteCartsByMenuIds(Collection<Long> menuIds) {
         if (menuIds.isEmpty()) {

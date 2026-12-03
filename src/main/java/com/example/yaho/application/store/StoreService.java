@@ -8,10 +8,13 @@ import com.example.yaho.application.store.model.PatchStoreOpenReq;
 import com.example.yaho.application.store.model.PostStoreEventReq;
 import com.example.yaho.application.store.model.PostStoreReq;
 import com.example.yaho.application.user.UserRepository;
+import com.example.yaho.configuration.exception.BusinessException;
+import com.example.yaho.configuration.exception.ErrorCode;
 import com.example.yaho.entity.Address;
 import com.example.yaho.entity.store.Store;
 import com.example.yaho.entity.user.Users;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -44,7 +47,16 @@ public class StoreService {
                 .licenseNum(postStoreReq.getLicenseNum())
                 .build();
 
-        storeRepository.save(store);
+        try {
+            storeRepository.save(store);
+        } catch (DataIntegrityViolationException e) {
+            // 전화번호, 사업자번호의 unique 위반과 구분하기 위해 제약 이름을 확인한다.
+            String cause = e.getMostSpecificCause().getMessage();
+            if (cause != null && cause.contains(Store.UK_STORE_USER)) {
+                throw new BusinessException(ErrorCode.STORE_ALREADY_EXISTS);
+            }
+            throw e;
+        }
     }
 
     // 가게 정보 조회

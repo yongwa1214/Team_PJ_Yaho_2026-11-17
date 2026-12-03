@@ -14,11 +14,15 @@ import java.util.List;
 
 
 @Entity
+// 사장 1명당 가게 1개만 등록할 수 있다.
+@Table(uniqueConstraints = @UniqueConstraint(name = Store.UK_STORE_USER, columnNames = "user_id"))
 @Getter
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
 public class Store {
+
+    public static final String UK_STORE_USER = "uk_store_user";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

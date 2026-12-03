@@ -121,13 +121,11 @@ public class MenuService {
         Map<Long, List<Menu>> menusByCategory = menuList.stream()
                 .filter(menu -> menu.getMenuCategory() != null)
                 .collect(Collectors.groupingBy(menu -> menu.getMenuCategory().getMcId()));
-        List<MenuItemGetRes> uncategorizedMenus = ownerView
-                ? menuList.stream()
-                        .filter(menu -> menu.getMenuCategory() == null)
-                        .sorted(Comparator.comparing(Menu::getMenuId))
-                        .map(this::toMenuItemRes)
-                        .toList()
-                : List.of();
+        List<MenuItemGetRes> uncategorizedMenus = menuList.stream()
+                .filter(menu -> menu.getMenuCategory() == null)
+                .sorted(Comparator.comparing(Menu::getMenuId))
+                .map(this::toMenuItemRes)
+                .toList();
 
         List<MenuCategory> storeCategories = menuCategoryRepository
                 .findAllByStore_StoreIdOrderBySortOrderAscMcIdAsc(storeId);
@@ -409,6 +407,9 @@ public class MenuService {
             image = imgUploadManager.saveMenuPic(request.menuId(), img);
         }
         menuRepository.saveAndFlush(toMenu(request.menuId(), category, image, request));
+        if (EnumMenuStatus.HIDDEN.equals(request.status())) {
+            cartService.deleteCartsByMenuIds(List.of(request.menuId()));
+        }
         if (img != null && !img.isEmpty() && oldImage != null && !oldImage.isBlank()) {
             deleteMenuImage(request.menuId(), oldImage);
         }
@@ -426,7 +427,10 @@ public class MenuService {
         switch (status) {
             case ON_SALE -> menu.putOnSale();
             case SOLD_OUT -> menu.soldOut();
-            case HIDDEN -> menu.hide();
+            case HIDDEN -> {
+                menu.hide();
+                cartService.deleteCartsByMenuIds(List.of(menu.getMenuId()));
+            }
             default -> throw new BusinessException(ErrorCode.INVALID_MENU_UPDATE);
         }
     }
@@ -498,21 +502,30 @@ public class MenuService {
     // 모든 삭제 API는 사용자(OWNER) 검증을 가장 먼저 수행한다.
     // 요청 중 하나라도 존재하지 않거나 본인 가게 소유가 아니면 전체를 롤백한다.
 
-    // 카테고리 삭제: 소속 메뉴는 상태 변경 없이 카테고리 연결(FK)만 끊고, 카테고리를 실제 삭제한다.
+    // 카테고리 삭제: 소속 메뉴는 숨김 처리하고 카테고리 연결(FK)을 끊은 뒤, 카테고리를 실제 삭제한다.
     @Transactional
     public void deleteMenuCategories(List<Long> mcIds, JwtUserDetails user) {
         verifyOwnerUser(user);
         Set<Long> ids = distinctIds(mcIds, ErrorCode.INVALID_MENU_CATEGORY);
         Store ownerStore = getOwnerStore(user);
 
-        List<MenuCategory> categories = menuCategoryRepository
-                .findAllByMcIdInAndStore_StoreId(ids, ownerStore.getStoreId());
+        List<MenuCategory> categories = menuCategoryRepository.findAllById(ids);
         if (categories.size() != ids.size()) {
-            throw new BusinessException(ErrorCode.MENU_STORE_MISMATCH);
+            throw new BusinessException(ErrorCode.MENU_CATEGORY_NOT_FOUND);
+        }
+        boolean otherStoreCategory = categories.stream()
+                .anyMatch(category -> !category.getStore().getStoreId().equals(ownerStore.getStoreId()));
+        if (otherStoreCategory) {
+            throw new BusinessException(ErrorCode.ACCESS_DENIED);
         }
 
-        // 메뉴는 삭제하지 않고 상태도 그대로 둔 채, 카테고리 FK만 끊는다.
+        // 삭제된 메뉴는 DELETED 상태를 유지하고, 나머지는 HIDDEN으로 바꾼다. FK는 모두 끊는다.
         List<Menu> menus = menuRepository.findAllByMenuCategory_McIdIn(ids);
+        List<Menu> hideTargets = menus.stream()
+                .filter(menu -> !menu.isDeleted())
+                .toList();
+        hideTargets.forEach(Menu::hide);
+        cartService.deleteCartsByMenuIds(hideTargets.stream().map(Menu::getMenuId).toList());
         menus.forEach(Menu::detachCategory);
         menuRepository.flush();
 
@@ -572,15 +585,9 @@ public class MenuService {
         cartService.deleteCartsByMenuOptionIds(targets.keySet());
     }
 
-    // 메뉴 soft delete 공통 처리 (이미 삭제된 메뉴는 건너뛴다)
+    // 메뉴 soft delete 공통 처리 (삭제되지 않은 메뉴만 전달받는다)
     private void softDeleteMenus(List<Menu> menus) {
-        List<Menu> targets = menus.stream()
-                .filter(menu -> !menu.isDeleted())
-                .toList();
-        if (targets.isEmpty()) {
-            return;
-        }
-        List<Long> menuIds = targets.stream().map(Menu::getMenuId).toList();
+        List<Long> menuIds = menus.stream().map(Menu::getMenuId).toList();
 
         List<MenuOption> options = menuOptionRepository
                 .findAllByMenuIdInAndStatusNot(menuIds, EnumMenuStatus.DELETED);
@@ -588,11 +595,11 @@ public class MenuService {
 
         cartService.deleteCartsByMenuIds(menuIds);
 
-        List<Long> imageMenuIds = targets.stream()
+        List<Long> imageMenuIds = menus.stream()
                 .filter(menu -> menu.getMenuImage() != null && !menu.getMenuImage().isBlank())
                 .map(Menu::getMenuId)
                 .toList();
-        targets.forEach(Menu::delete);
+        menus.forEach(Menu::delete);
         removeMenuImagesAfterCommit(imageMenuIds);
     }
 
