@@ -4,7 +4,7 @@ import com.example.yaho.application.menu.model.category.MenuCategoryWithMenusGet
 
 import java.util.List;
 
-// uncategorizedMenus: 카테고리가 삭제되어 연결이 끊어진 메뉴 (사장 조회에서만 채워진다)
+// uncategorizedMenus: 카테고리가 삭제되어 연결이 끊어진 메뉴
 public record MenuGetRes(
         Long storeId,
         List<MenuCategoryWithMenusGetRes> categories,

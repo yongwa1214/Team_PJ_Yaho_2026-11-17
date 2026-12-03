@@ -26,9 +26,9 @@ public class MenuOption {
     @JoinColumn(name = "parent_id")
     private MenuOption parent;
 
-    @OneToMany(mappedBy = "parent")
-    @Builder.Default
-    private List<MenuOption> children = new ArrayList<>();
+//    @OneToMany(mappedBy = "parent")
+//    @Builder.Default
+//    private List<MenuOption> children = new ArrayList<>();
 
     @Column(nullable = false)
     @Builder.Default

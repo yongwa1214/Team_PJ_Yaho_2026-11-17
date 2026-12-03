@@ -13,7 +13,6 @@ import com.example.yaho.application.menu.model.category.MenuCategoryGetRes;
 import com.example.yaho.application.menu.model.category.MenuCategoryPatchReq;
 import com.example.yaho.application.menu.model.category.MenuCategoryOrderPatchReq;
 import com.example.yaho.application.menu.model.option.MenuOptionDto;
-import com.example.yaho.application.menu.model.option.MenuOptionPostReq;
 import com.example.yaho.application.menu.model.option.MenuOptionPutReq;
 import com.example.yaho.application.menu.model.option.MenuOptionChildDto;
 import com.example.yaho.application.menu.model.menu.MenuGetRes;
@@ -40,15 +39,14 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.File;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -69,18 +67,17 @@ public class MenuService {
             List.of(EnumMenuStatus.ON_SALE, EnumMenuStatus.SOLD_OUT, EnumMenuStatus.HIDDEN);
 
     // GET
+    // 정렬: 카테고리는 sortOrder, 그 안의 메뉴와 옵션은 id 순(조회 쿼리의 ORDER BY)을 그대로 사용한다.
     @Transactional(readOnly = true)
     public MenuGetRes getUserStoreMenus(Long storeId) {
-        return getStoreMenus(storeId, false);
+        verifyStoreExists(storeId);
+        return getStoreMenus(storeId, USER_VISIBLE_STATUSES);
     }
 
     @Transactional(readOnly = true)
     public List<MenuCategoryGetRes> getUserStoreCategories(Long storeId) {
-        if (!storeRepository.existsById(storeId)) {
-            throw new BusinessException(ErrorCode.STORE_NOT_FOUND);
-        }
-
-        return menuCategoryRepository.findAllByStore_StoreIdOrderBySortOrderAscMcIdAsc(storeId).stream()
+        verifyStoreExists(storeId);
+        return findStoreCategories(storeId).stream()
                 .map(category -> new MenuCategoryGetRes(
                         category.getMcId(),
                         category.getCategoryName(),
@@ -91,81 +88,66 @@ public class MenuService {
     @Transactional(readOnly = true)
     public MenuGetRes getOwnerStoreMenus(Long storeId, JwtUserDetails user) {
         verifyStoreOwner(storeId, user);
-        return getStoreMenus(storeId, true);
+        return getStoreMenus(storeId, OWNER_VISIBLE_STATUSES);
     }
 
     @Transactional(readOnly = true)
     public MenuOptionGetRes getUserMenuOptions(Long menuId) {
         Menu menu = menuRepository.findByMenuIdAndStatusIn(menuId, USER_VISIBLE_STATUSES)
                 .orElseThrow(() -> new BusinessException(ErrorCode.MENU_NOT_FOUND));
-        return getMenuOptions(menu, false);
+        return getMenuOptions(menu);
     }
 
     @Transactional(readOnly = true)
     public MenuOptionGetRes getOwnerMenuOptions(Long menuId, JwtUserDetails user) {
-        Menu menu = menuRepository.findByMenuIdAndStatusIn(menuId, OWNER_VISIBLE_STATUSES)
-                .orElseThrow(() -> new BusinessException(ErrorCode.MENU_NOT_FOUND));
-        verifyStoreOwner(menu.getStore().getStoreId(), user);
-        return getMenuOptions(menu, true);
+        return getMenuOptions(getOwnedMenu(menuId, user));
     }
 
-    private MenuGetRes getStoreMenus(Long storeId, boolean ownerView) {
-        if (!storeRepository.existsById(storeId)) {
-            throw new BusinessException(ErrorCode.STORE_NOT_FOUND);
-        }
-
-        List<Menu> menuList = ownerView
-                ? menuRepository.findAllByStoreIdAndStatusIn(storeId, OWNER_VISIBLE_STATUSES)
-                : menuRepository.findAllByStoreIdAndStatusIn(storeId, USER_VISIBLE_STATUSES);
+    private MenuGetRes getStoreMenus(Long storeId, List<EnumMenuStatus> statuses) {
+        List<Menu> menuList = menuRepository.findAllByStoreIdAndStatusIn(storeId, statuses);
 
         Map<Long, List<Menu>> menusByCategory = menuList.stream()
                 .filter(menu -> menu.getMenuCategory() != null)
                 .collect(Collectors.groupingBy(menu -> menu.getMenuCategory().getMcId()));
-        List<MenuItemGetRes> uncategorizedMenus = menuList.stream()
+        List<Menu> uncategorizedMenus = menuList.stream()
                 .filter(menu -> menu.getMenuCategory() == null)
-                .sorted(Comparator.comparing(Menu::getMenuId))
-                .map(this::toMenuItemRes)
                 .toList();
 
-        List<MenuCategory> storeCategories = menuCategoryRepository
-                .findAllByStore_StoreIdOrderBySortOrderAscMcIdAsc(storeId);
-        List<MenuCategoryWithMenusGetRes> categories = storeCategories.stream()
+        List<MenuCategoryWithMenusGetRes> categories = findStoreCategories(storeId).stream()
                 .map(category -> new MenuCategoryWithMenusGetRes(
                         category.getMcId(),
                         category.getCategoryName(),
                         category.getSortOrder(),
-                        menusByCategory.getOrDefault(category.getMcId(), List.of()).stream()
-                                .sorted(Comparator.comparing(Menu::getMenuId))
-                                .map(this::toMenuItemRes)
-                                .toList()
+                        toMenuItemResList(menusByCategory.getOrDefault(category.getMcId(), List.of()))
                 ))
                 .toList();
 
-        return new MenuGetRes(storeId, categories, uncategorizedMenus);
+        return new MenuGetRes(storeId, categories, toMenuItemResList(uncategorizedMenus));
     }
 
-    private MenuItemGetRes toMenuItemRes(Menu menu) {
-        return new MenuItemGetRes(
-                menu.getMenuId(),
-                menu.getMenuName(),
-                menu.getMenuDescription(),
-                menu.getPrice(),
-                menu.getTaxPrice(),
-                menu.getMenuImage(),
-                menu.getStatus()
-        );
+    private List<MenuItemGetRes> toMenuItemResList(List<Menu> menus) {
+        return menus.stream()
+                .map(menu -> new MenuItemGetRes(
+                        menu.getMenuId(),
+                        menu.getMenuName(),
+                        menu.getMenuDescription(),
+                        menu.getPrice(),
+                        menu.getTaxPrice(),
+                        menu.getMenuImage(),
+                        menu.getStatus()
+                ))
+                .toList();
     }
 
-    private MenuOptionGetRes getMenuOptions(Menu menu, boolean ownerView) {
-        Long menuId = menu.getMenuId();
-        List<MenuOption> options = menuOptionRepository.findAllWithParentByMenuIdAndStatusNot(menuId, EnumMenuStatus.DELETED);
+    private MenuOptionGetRes getMenuOptions(Menu menu) {
+        List<MenuOption> options = menuOptionRepository
+                .findAllWithParentByMenuIdAndStatusNot(menu.getMenuId(), EnumMenuStatus.DELETED);
         Map<Long, List<MenuOption>> childrenByParentId = options.stream()
                 .filter(option -> option.getParent() != null)
                 .collect(Collectors.groupingBy(option -> option.getParent().getMoId()));
 
         List<MenuOptionGetParentsRes> roots = options.stream()
                 .filter(option -> option.getParent() == null)
-                .sorted(Comparator.comparing(MenuOption::getMoId))
                 .map(option -> new MenuOptionGetParentsRes(
                         option.getMoId(),
                         option.getOptionName(),
@@ -173,7 +155,6 @@ public class MenuService {
                         option.getTaxPrice(),
                         option.getIsRequired(),
                         childrenByParentId.getOrDefault(option.getMoId(), List.of()).stream()
-                                .sorted(Comparator.comparing(MenuOption::getMoId))
                                 .map(child -> new MenuOptionChildGetRes(
                                         child.getMoId(),
                                         child.getOptionName(),
@@ -197,23 +178,10 @@ public class MenuService {
         );
     }
 
-    private void verifyStoreOwner(Long storeId, JwtUserDetails user) {
-        if (user == null || !EnumUserRole.OWNER.equals(user.getRole())
-                || !storeRepository.existsByStoreIdAndUser_UserId(storeId, user.getUserId())) {
-            throw new BusinessException(ErrorCode.ACCESS_DENIED);
-        }
-    }
-
     // POST
     @Transactional
     public void createMenuCategory(MenuCategoryPostReq request, JwtUserDetails user) {
-        if (user == null || !EnumUserRole.OWNER.equals(user.getRole())) {
-            throw new BusinessException(ErrorCode.ACCESS_DENIED);
-        }
-        Store ownerStore = storeRepository.findByUser_UserId(user.getUserId())
-                .filter(store -> storeRepository.existsByStoreIdAndUser_UserId(
-                        store.getStoreId(), user.getUserId()))
-                .orElseThrow(() -> new BusinessException(ErrorCode.STORE_NOT_FOUND));
+        Store ownerStore = getOwnerStore(user);
         Integer sortOrder = request.sortOrder();
         if (sortOrder == null) {
             Integer maxSortOrder = menuCategoryRepository.findMaxSortOrderByStoreId(ownerStore.getStoreId());
@@ -222,9 +190,153 @@ public class MenuService {
             }
             sortOrder = maxSortOrder == null ? 0 : maxSortOrder + 1;
         }
-        menuCategoryRepository.save(toMenuCategory(request, ownerStore, sortOrder));
+        menuCategoryRepository.save(MenuCategory.builder()
+                .store(ownerStore)
+                .categoryName(request.categoryName())
+                .sortOrder(sortOrder)
+                .build());
     }
 
+    @Transactional
+    public void createMenu(MultipartFile img, MenuPostReq request, JwtUserDetails user) {
+        MenuCategory category = getOwnedCategory(request.mcId(), user);
+        Menu savedMenu = menuRepository.save(Menu.builder()
+                .menuCategory(category)
+                .store(category.getStore())
+                .menuName(request.menuName())
+                .menuDescription(request.menuDescription())
+                .price(request.price())
+                .taxPrice(calculateTaxPrice(request.price()))
+                .status(normalizeStatus(request.status()))
+                .build());
+
+        if (request.options() != null) {
+            request.options().forEach(option -> saveParentOption(
+                    savedMenu.getMenuId(), option.optionName(), option.isRequired(), option.children()));
+        }
+        if (hasFile(img)) {
+            savedMenu.changeImage(imgUploadManager.saveMenuPic(savedMenu.getMenuId(), img));
+        }
+    }
+
+    @Transactional
+    public void createMenuOptions(Long menuId, List<MenuOptionDto> optionRequests, JwtUserDetails user) {
+        getOwnedMenu(menuId, user);
+
+        // 기존 부모 옵션은 반복문 안에서 하나씩 조회하지 않고 한 번에 가져온다.
+        Set<Long> parentIds = optionRequests.stream()
+                .map(MenuOptionDto::parentId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        Map<Long, MenuOption> parents = menuOptionRepository.findAllById(parentIds).stream()
+                .filter(option -> option.getMenuId().equals(menuId) && option.getParent() == null
+                        && !option.isDeleted())
+                .collect(Collectors.toMap(MenuOption::getMoId, Function.identity()));
+
+        for (MenuOptionDto optionRequest : optionRequests) {
+            if (optionRequest.parentId() == null) {
+                saveParentOption(menuId, optionRequest.optionName(), optionRequest.isRequired(),
+                        optionRequest.children());
+                continue;
+            }
+
+            MenuOption parent = parents.get(optionRequest.parentId());
+            boolean hasChildren = optionRequest.children() != null && !optionRequest.children().isEmpty();
+            if (parent == null || hasChildren) {
+                throw new BusinessException(ErrorCode.INVALID_MENU_OPTION);
+            }
+            menuOptionRepository.save(
+                    toChildOption(menuId, parent, optionRequest.optionName(), optionRequest.optionPrice()));
+        }
+    }
+
+    // 부모 옵션을 저장한 뒤 자식 옵션을 저장한다. 부모 옵션의 가격은 항상 0이다.
+    private void saveParentOption(Long menuId, String optionName, boolean isRequired,
+                                  List<MenuOptionChildDto> children) {
+        MenuOption parent = menuOptionRepository.save(MenuOption.builder()
+                .menuId(menuId)
+                .optionName(optionName)
+                .optionPrice(0)
+                .taxPrice(calculateTaxPrice(0))
+                .isRequired(isRequired)
+                .build());
+        if (children == null || children.isEmpty()) {
+            return;
+        }
+        menuOptionRepository.saveAll(children.stream()
+                .map(child -> toChildOption(menuId, parent, child.optionName(), child.optionPrice()))
+                .toList());
+    }
+
+    private MenuOption toChildOption(Long menuId, MenuOption parent, String optionName, Integer optionPrice) {
+        return MenuOption.builder()
+                .menuId(menuId)
+                .parent(parent)
+                .optionName(optionName)
+                .optionPrice(optionPrice)
+                .taxPrice(calculateTaxPrice(optionPrice))
+                .isRequired(false)
+                .build();
+    }
+
+    // PUT
+    @Transactional
+    public void updateMenu(MultipartFile img, MenuPutReq request, JwtUserDetails user) {
+        Menu menu = getOwnedMenu(request.menuId(), user);
+        MenuCategory category = getOwnedCategory(request.mcId(), user);
+        EnumMenuStatus status = normalizeStatus(request.status());
+
+        menu.update(category, request.menuName(), request.menuDescription(), request.price(),
+                calculateTaxPrice(request.price()), status);
+        if (EnumMenuStatus.HIDDEN.equals(status)) {
+            cartService.deleteCartsByMenuIds(List.of(menu.getMenuId()));
+        }
+        if (hasFile(img)) {
+            String oldImage = menu.getMenuImage();
+            menu.changeImage(imgUploadManager.saveMenuPic(menu.getMenuId(), img));
+            if (oldImage != null && !oldImage.isBlank()) {
+                // 롤백되면 기존 이미지가 남아야 하므로 커밋 이후에 지운다.
+                Long menuId = menu.getMenuId();
+                runAfterCommit(() -> deleteMenuImage(menuId, oldImage));
+            }
+        }
+    }
+
+    @Transactional
+    public void updateMenuOption(Long moId, MenuOptionPutReq request, JwtUserDetails user) {
+        verifyOwnerUser(user);
+        MenuOption option = menuOptionRepository.findById(moId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_MENU_OPTION));
+        // 메뉴 검증 에러가 옵션 검증 에러보다 우선한다.
+        getOwnedMenu(option.getMenuId(), user);
+        if (option.isDeleted()) {
+            throw new BusinessException(ErrorCode.INVALID_MENU_OPTION);
+        }
+
+        boolean isParent = option.getParent() == null;
+        if (isParent && request.isRequired() == null) {
+            throw new BusinessException(ErrorCode.INVALID_MENU_OPTION);
+        }
+
+        int optionPrice = isParent ? 0 : request.optionPrice();
+        option.updateOption(
+                request.optionName(),
+                optionPrice,
+                calculateTaxPrice(optionPrice),
+                isParent && request.isRequired()
+        );
+    }
+
+    private void deleteMenuImage(Long menuId, String fileName) {
+        Path menuDirectory = Paths.get(constFile.getUploadDirectory(), constFile.getMenuPic(), menuId.toString())
+                .toAbsolutePath().normalize();
+        Path imagePath = menuDirectory.resolve(fileName).normalize();
+        if (imagePath.startsWith(menuDirectory)) {
+            new File(imagePath.toString()).delete();
+        }
+    }
+
+    // PATCH
     @Transactional
     public void updateMenuCategory(MenuCategoryPatchReq request, JwtUserDetails user) {
         MenuCategory category = getOwnedCategory(request.mcId(), user);
@@ -233,15 +345,9 @@ public class MenuService {
 
     @Transactional
     public void updateMenuCategoryOrder(List<MenuCategoryOrderPatchReq> requests, JwtUserDetails user) {
-        if (user == null || !EnumUserRole.OWNER.equals(user.getRole())) {
-            throw new BusinessException(ErrorCode.ACCESS_DENIED);
-        }
-        Store ownerStore = storeRepository.findByUser_UserId(user.getUserId())
-                .orElseThrow(() -> new BusinessException(ErrorCode.STORE_NOT_FOUND));
-        verifyStoreOwner(ownerStore.getStoreId(), user);
+        Store ownerStore = getOwnerStore(user);
 
-        List<MenuCategory> categories = menuCategoryRepository
-                .findAllByStore_StoreIdOrderBySortOrderAscMcIdAsc(ownerStore.getStoreId());
+        List<MenuCategory> categories = findStoreCategories(ownerStore.getStoreId());
         Set<Long> expectedCategoryIds = categories.stream()
                 .map(MenuCategory::getMcId)
                 .collect(Collectors.toSet());
@@ -256,245 +362,22 @@ public class MenuService {
         }
 
         Map<Long, MenuCategory> categoriesById = categories.stream()
-                .collect(Collectors.toMap(MenuCategory::getMcId, category -> category));
+                .collect(Collectors.toMap(MenuCategory::getMcId, Function.identity()));
         requests.forEach(request -> categoriesById.get(request.mcId()).changeSortOrder(request.sortOrder()));
-        menuCategoryRepository.saveAll(categories);
-    }
-
-    private MenuCategory toMenuCategory(MenuCategoryPostReq request, Store store, Integer sortOrder) {
-        return MenuCategory.builder()
-                .store(store)
-                .categoryName(request.categoryName())
-                .sortOrder(sortOrder)
-                .build();
-    }
-
-    @Transactional
-    public void createMenu(MultipartFile img, MenuPostReq request, JwtUserDetails user) {
-        MenuCategory category = getOwnedCategory(request.mcId(), user);
-        Menu savedMenu = menuRepository.save(toMenu(null, category, null, request));
-        if (request.options() != null && !request.options().isEmpty()) {
-            saveNewMenuOptions(savedMenu.getMenuId(), request.options());
-        }
-        if (img != null && !img.isEmpty()) {
-            String fileName = imgUploadManager.saveMenuPic(savedMenu.getMenuId(), img);
-            menuRepository.save(toMenu(savedMenu.getMenuId(), category, fileName, request));
-        }
-    }
-
-    private void saveNewMenuOptions(Long menuId, List<MenuOptionPostReq> optionRequests) {
-        for (MenuOptionPostReq optionRequest : optionRequests) {
-            MenuOption parent = menuOptionRepository.save(toMenuOption(menuId, optionRequest));
-            if (optionRequest.children() == null || optionRequest.children().isEmpty()) {
-                continue;
-            }
-            List<MenuOption> children = optionRequest.children().stream()
-                    .map(child -> toMenuOption(menuId, parent, child))
-                    .toList();
-            menuOptionRepository.saveAll(children);
-        }
-    }
-
-    private void saveMenuOptions(Long menuId, List<MenuOptionDto> optionRequests) {
-        for (MenuOptionDto optionRequest : optionRequests) {
-            if (optionRequest.parentId() != null) {
-                if (optionRequest.children() != null && !optionRequest.children().isEmpty()) {
-                    throw new BusinessException(ErrorCode.INVALID_MENU_OPTION);
-                }
-
-                MenuOption parent = menuOptionRepository.findById(optionRequest.parentId())
-                        .filter(option -> option.getMenuId().equals(menuId) && option.getParent() == null
-                                && !option.isDeleted())
-                        .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_MENU_OPTION));
-                menuOptionRepository.save(toMenuOption(menuId, parent, optionRequest));
-                continue;
-            }
-
-            MenuOption parent = menuOptionRepository.save(toMenuOption(menuId, null, optionRequest));
-            if (optionRequest.children() == null || optionRequest.children().isEmpty()) {
-                continue;
-            }
-            List<MenuOption> children = optionRequest.children().stream()
-                    .map(child -> toMenuOption(menuId, parent, child))
-                    .toList();
-            menuOptionRepository.saveAll(children);
-        }
-    }
-
-
-    @Transactional
-    public void createMenuOptions(Long menuId, List<MenuOptionDto> optionRequests, JwtUserDetails user) {
-        Menu menu = menuRepository.findByMenuIdAndStatusIn(menuId, OWNER_VISIBLE_STATUSES)
-                .orElseThrow(() -> new BusinessException(ErrorCode.MENU_NOT_FOUND));
-        verifyStoreOwner(menu.getStore().getStoreId(), user);
-        saveMenuOptions(menuId, optionRequests);
-    }
-
-    @Transactional
-    public void updateMenuOption(Long moId, MenuOptionPutReq request, JwtUserDetails user) {
-        MenuOption option = menuOptionRepository.findById(moId)
-                .filter(found -> !found.isDeleted())
-                .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_MENU_OPTION));
-        Menu menu = menuRepository.findByMenuIdAndStatusIn(option.getMenuId(), OWNER_VISIBLE_STATUSES)
-                .orElseThrow(() -> new BusinessException(ErrorCode.MENU_NOT_FOUND));
-        verifyStoreOwner(menu.getStore().getStoreId(), user);
-
-        boolean isParent = option.getParent() == null;
-        if (isParent && request.isRequired() == null) {
-            throw new BusinessException(ErrorCode.INVALID_MENU_OPTION);
-        }
-
-        int optionPrice = isParent ? 0 : request.optionPrice();
-        option.updateOption(
-                request.optionName(),
-                optionPrice,
-                calculateTaxPrice(optionPrice),
-                isParent && Boolean.TRUE.equals(request.isRequired())
-        );
-    }
-
-    //부모옵션 생성
-    private MenuOption toMenuOption(Long menuId, MenuOption parent, MenuOptionDto request) {
-        int optionPrice = parent == null ? 0 : request.optionPrice();
-        return MenuOption.builder()
-                .menuId(menuId)
-                .parent(parent)
-                .optionName(request.optionName())
-                .optionPrice(optionPrice)
-                .taxPrice(calculateTaxPrice(optionPrice))
-                .isRequired(parent == null && request.isRequired())
-                .build();
-    }
-
-    //자식옵션 생성
-    private MenuOption toMenuOption(Long menuId, MenuOption parent, MenuOptionChildDto request) {
-        return MenuOption.builder()
-                .menuId(menuId)
-                .parent(parent)
-                .optionName(request.optionName())
-                .optionPrice(request.optionPrice())
-                .taxPrice(calculateTaxPrice(request.optionPrice()))
-                .isRequired(false)
-                .build();
-    }
-
-    private MenuOption toMenuOption(Long menuId, MenuOptionPostReq request) {
-        return MenuOption.builder()
-                .menuId(menuId)
-                .optionName(request.optionName())
-                .optionPrice(0)
-                .taxPrice(calculateTaxPrice(0))
-                .isRequired(request.isRequired())
-                .build();
-    }
-
-    private int calculateTaxPrice(Integer price) {
-        return (int) Math.round(price * 0.1);
-    }
-
-    // PUT
-    public void updateMenu(MultipartFile img, MenuPutReq request, JwtUserDetails user) {
-        Menu currentMenu = menuRepository.findByMenuIdAndStatusIn(request.menuId(), OWNER_VISIBLE_STATUSES)
-                .orElseThrow(() -> new BusinessException(ErrorCode.MENU_NOT_FOUND));
-        MenuCategory category = getOwnedCategory(request.mcId(), user);
-        if (!currentMenu.getStore().getStoreId().equals(category.getStore().getStoreId())) {
-            throw new BusinessException(ErrorCode.MENU_STORE_MISMATCH);
-        }
-
-        String oldImage = currentMenu.getMenuImage();
-        String image = oldImage;
-        if (img != null && !img.isEmpty()) {
-            image = imgUploadManager.saveMenuPic(request.menuId(), img);
-        }
-        menuRepository.saveAndFlush(toMenu(request.menuId(), category, image, request));
-        if (EnumMenuStatus.HIDDEN.equals(request.status())) {
-            cartService.deleteCartsByMenuIds(List.of(request.menuId()));
-        }
-        if (img != null && !img.isEmpty() && oldImage != null && !oldImage.isBlank()) {
-            deleteMenuImage(request.menuId(), oldImage);
-        }
     }
 
     @Transactional
     public void updateMenuStatus(MenuStatusPatchReq request, JwtUserDetails user) {
-        // 삭제는 DELETE API로만 가능하다.
-        EnumMenuStatus status = normalizeStatus(request.status());
+        Menu menu = getOwnedMenu(request.menuId(), user);
 
-        Menu menu = menuRepository.findByMenuIdAndStatusIn(request.menuId(), OWNER_VISIBLE_STATUSES)
-                .orElseThrow(() -> new BusinessException(ErrorCode.MENU_NOT_FOUND));
-        verifyStoreOwner(menu.getStore().getStoreId(), user);
-
-        switch (status) {
+        // 삭제는 DELETE API로만 가능하다. (DELETED 요청은 normalizeStatus에서 거부된다)
+        switch (normalizeStatus(request.status())) {
             case ON_SALE -> menu.putOnSale();
             case SOLD_OUT -> menu.soldOut();
             case HIDDEN -> {
                 menu.hide();
                 cartService.deleteCartsByMenuIds(List.of(menu.getMenuId()));
             }
-            default -> throw new BusinessException(ErrorCode.INVALID_MENU_UPDATE);
-        }
-    }
-
-    // 등록/수정 요청의 status 검증. 미지정이면 판매중, DELETED는 허용하지 않는다.
-    private EnumMenuStatus normalizeStatus(EnumMenuStatus status) {
-        if (status == null) {
-            return EnumMenuStatus.ON_SALE;
-        }
-        if (EnumMenuStatus.DELETED.equals(status)) {
-            throw new BusinessException(ErrorCode.INVALID_MENU_UPDATE);
-        }
-        return status;
-    }
-
-    private MenuCategory getOwnedCategory(Long mcId, JwtUserDetails user) {
-        if (user == null || !EnumUserRole.OWNER.equals(user.getRole())) {
-            throw new BusinessException(ErrorCode.ACCESS_DENIED);
-        }
-        Store ownerStore = storeRepository.findByUser_UserId(user.getUserId())
-                .orElseThrow(() -> new BusinessException(ErrorCode.STORE_NOT_FOUND));
-        verifyStoreOwner(ownerStore.getStoreId(), user);
-        return menuCategoryRepository.findByMcIdAndStore_StoreId(mcId, ownerStore.getStoreId())
-                .orElseThrow(() -> new BusinessException(ErrorCode.MENU_STORE_MISMATCH));
-    }
-
-    private Menu toMenu(Long menuId, MenuCategory category, String menuImage, MenuPostReq request) {
-        return toMenu(menuId, category, menuImage, request.menuName(), request.menuDescription(),
-                request.price(), normalizeStatus(request.status()));
-    }
-
-    private Menu toMenu(Long menuId, MenuCategory category, String menuImage, MenuPutReq request) {
-        return toMenu(menuId, category, menuImage, request.menuName(), request.menuDescription(),
-                request.price(), normalizeStatus(request.status()));
-    }
-
-    private Menu toMenu(
-            Long menuId,
-            MenuCategory category,
-            String menuImage,
-            String menuName,
-            String menuDescription,
-            Integer price,
-            EnumMenuStatus status) {
-        int taxPrice = (int) Math.round(price * 0.1);
-        return Menu.builder()
-                .menuId(menuId)
-                .menuCategory(category)
-                .store(category.getStore())
-                .menuName(menuName)
-                .menuDescription(menuDescription)
-                .price(price)
-                .taxPrice(taxPrice)
-                .menuImage(menuImage)
-                .status(status)
-                .build();
-    }
-
-    private void deleteMenuImage(Long menuId, String fileName) {
-        Path menuDirectory = Paths.get(constFile.getUploadDirectory(), constFile.getMenuPic(), menuId.toString())
-                .toAbsolutePath().normalize();
-        Path imagePath = menuDirectory.resolve(fileName).normalize();
-        if (imagePath.startsWith(menuDirectory)) {
-            new File(imagePath.toString()).delete();
         }
     }
 
@@ -505,19 +388,9 @@ public class MenuService {
     // 카테고리 삭제: 소속 메뉴는 숨김 처리하고 카테고리 연결(FK)을 끊은 뒤, 카테고리를 실제 삭제한다.
     @Transactional
     public void deleteMenuCategories(List<Long> mcIds, JwtUserDetails user) {
-        verifyOwnerUser(user);
-        Set<Long> ids = distinctIds(mcIds, ErrorCode.INVALID_MENU_CATEGORY);
         Store ownerStore = getOwnerStore(user);
-
-        List<MenuCategory> categories = menuCategoryRepository.findAllById(ids);
-        if (categories.size() != ids.size()) {
-            throw new BusinessException(ErrorCode.MENU_CATEGORY_NOT_FOUND);
-        }
-        boolean otherStoreCategory = categories.stream()
-                .anyMatch(category -> !category.getStore().getStoreId().equals(ownerStore.getStoreId()));
-        if (otherStoreCategory) {
-            throw new BusinessException(ErrorCode.ACCESS_DENIED);
-        }
+        Set<Long> ids = distinctIds(mcIds, ErrorCode.INVALID_MENU_CATEGORY);
+        List<MenuCategory> categories = getOwnedCategories(ids, ownerStore);
 
         // 삭제된 메뉴는 DELETED 상태를 유지하고, 나머지는 HIDDEN으로 바꾼다. FK는 모두 끊는다.
         List<Menu> menus = menuRepository.findAllByMenuCategory_McIdIn(ids);
@@ -535,19 +408,11 @@ public class MenuService {
     // 메뉴 삭제: 하위 옵션을 함께 삭제 처리하고 장바구니 항목과 업로드 이미지를 지운다.
     @Transactional
     public void deleteMenus(List<Long> menuIds, JwtUserDetails user) {
-        verifyOwnerUser(user);
-        Set<Long> ids = distinctIds(menuIds, ErrorCode.INVALID_MENU_UPDATE);
         Store ownerStore = getOwnerStore(user);
+        Set<Long> ids = distinctIds(menuIds, ErrorCode.INVALID_MENU_UPDATE);
 
         List<Menu> menus = menuRepository.findAllWithStoreByMenuIdInAndStatusNot(ids, EnumMenuStatus.DELETED);
-        if (menus.size() != ids.size()) {
-            throw new BusinessException(ErrorCode.MENU_NOT_FOUND);
-        }
-        boolean otherStoreMenu = menus.stream()
-                .anyMatch(menu -> !menu.getStore().getStoreId().equals(ownerStore.getStoreId()));
-        if (otherStoreMenu) {
-            throw new BusinessException(ErrorCode.ACCESS_DENIED);
-        }
+        verifyAllOwned(menus, ids.size(), Menu::getStore, ownerStore, ErrorCode.MENU_NOT_FOUND);
 
         softDeleteMenus(menus);
     }
@@ -555,12 +420,8 @@ public class MenuService {
     // 옵션 삭제: parent를 삭제하면 child도 함께 삭제하고, child만 삭제하면 해당 child만 삭제한다.
     @Transactional
     public void deleteMenuOptions(Long menuId, List<Long> moIds, JwtUserDetails user) {
-        verifyOwnerUser(user);
+        getOwnedMenu(menuId, user);
         Set<Long> ids = distinctIds(moIds, ErrorCode.INVALID_MENU_OPTION);
-
-        Menu menu = menuRepository.findByMenuIdAndStatusIn(menuId, OWNER_VISIBLE_STATUSES)
-                .orElseThrow(() -> new BusinessException(ErrorCode.MENU_NOT_FOUND));
-        verifyStoreOwner(menu.getStore().getStoreId(), user);
 
         List<MenuOption> requested = menuOptionRepository
                 .findAllWithParentByMoIdInAndMenuIdAndStatusNot(ids, menuId, EnumMenuStatus.DELETED);
@@ -600,41 +461,106 @@ public class MenuService {
                 .map(Menu::getMenuId)
                 .toList();
         menus.forEach(Menu::delete);
-        removeMenuImagesAfterCommit(imageMenuIds);
+        // 트랜잭션이 롤백되면 이미지가 사라지지 않도록 커밋 이후에 파일을 지운다.
+        runAfterCommit(() -> imageMenuIds.forEach(imgUploadManager::removeMenuDirectory));
     }
 
-    // 트랜잭션이 롤백되면 이미지가 사라지지 않도록 커밋 이후에 파일을 지운다.
-    private void removeMenuImagesAfterCommit(Collection<Long> menuIds) {
-        if (menuIds.isEmpty()) {
-            return;
+    // 요청 ids의 빈 값과 null 항목을 검증하고 중복을 제거한다.
+    private Set<Long> distinctIds(List<Long> ids, ErrorCode errorCode) {
+        if (ids.isEmpty() || ids.stream().anyMatch(Objects::isNull)) {
+            throw new BusinessException(errorCode);
         }
-        List<Long> removeIds = new ArrayList<>(menuIds);
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                removeIds.forEach(imgUploadManager::removeMenuDirectory);
-            }
-        });
+        return new LinkedHashSet<>(ids);
     }
 
+    // 공통
+    // 검증 순서: 로그인/권한 → 가게 → 메뉴/카테고리 → 옵션. 상위 검증의 에러 코드가 우선한다.
     private void verifyOwnerUser(JwtUserDetails user) {
         if (user == null || !EnumUserRole.OWNER.equals(user.getRole())) {
             throw new BusinessException(ErrorCode.ACCESS_DENIED);
         }
     }
 
-    private Store getOwnerStore(JwtUserDetails user) {
-        Store ownerStore = storeRepository.findByUser_UserId(user.getUserId())
-                .orElseThrow(() -> new BusinessException(ErrorCode.STORE_NOT_FOUND));
-        verifyStoreOwner(ownerStore.getStoreId(), user);
-        return ownerStore;
+    private void verifyStoreOwner(Long storeId, JwtUserDetails user) {
+        verifyOwnerUser(user);
+        if (!storeRepository.existsByStoreIdAndUser_UserId(storeId, user.getUserId())) {
+            throw new BusinessException(ErrorCode.ACCESS_DENIED);
+        }
     }
 
-    // 요청 ids의 null/빈 값을 검증하고 중복을 제거한다.
-    private Set<Long> distinctIds(List<Long> ids, ErrorCode errorCode) {
-        if (ids == null || ids.isEmpty() || ids.stream().anyMatch(id -> id == null)) {
-            throw new BusinessException(errorCode);
+    private void verifyStoreExists(Long storeId) {
+        if (!storeRepository.existsById(storeId)) {
+            throw new BusinessException(ErrorCode.STORE_NOT_FOUND);
         }
-        return new LinkedHashSet<>(ids);
+    }
+
+    private Store getOwnerStore(JwtUserDetails user) {
+        verifyOwnerUser(user);
+        return storeRepository.findByUser_UserId(user.getUserId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.STORE_NOT_FOUND));
+    }
+
+    private Menu getOwnedMenu(Long menuId, JwtUserDetails user) {
+        verifyOwnerUser(user);
+        Menu menu = menuRepository.findByMenuIdAndStatusIn(menuId, OWNER_VISIBLE_STATUSES)
+                .orElseThrow(() -> new BusinessException(ErrorCode.MENU_NOT_FOUND));
+        verifyStoreOwner(menu.getStore().getStoreId(), user);
+        return menu;
+    }
+
+    private MenuCategory getOwnedCategory(Long mcId, JwtUserDetails user) {
+        return getOwnedCategories(Set.of(mcId), getOwnerStore(user)).get(0);
+    }
+
+    private List<MenuCategory> getOwnedCategories(Set<Long> mcIds, Store ownerStore) {
+        List<MenuCategory> categories = menuCategoryRepository.findAllById(mcIds);
+        verifyAllOwned(categories, mcIds.size(), MenuCategory::getStore, ownerStore,
+                ErrorCode.MENU_CATEGORY_NOT_FOUND);
+        return categories;
+    }
+
+    // 하나라도 없으면 notFoundCode, 다른 가게의 것이 섞여 있으면 ACCESS_DENIED
+    private <T> void verifyAllOwned(List<T> found, int requestedSize, Function<T, Store> storeOf,
+                                    Store ownerStore, ErrorCode notFoundCode) {
+        if (found.size() != requestedSize) {
+            throw new BusinessException(notFoundCode);
+        }
+        boolean otherStore = found.stream()
+                .anyMatch(item -> !storeOf.apply(item).getStoreId().equals(ownerStore.getStoreId()));
+        if (otherStore) {
+            throw new BusinessException(ErrorCode.ACCESS_DENIED);
+        }
+    }
+
+    private List<MenuCategory> findStoreCategories(Long storeId) {
+        return menuCategoryRepository.findAllByStore_StoreIdOrderBySortOrderAscMcIdAsc(storeId);
+    }
+
+    // 등록/수정 요청의 status 검증. 미지정이면 판매중, DELETED는 허용하지 않는다.
+    private EnumMenuStatus normalizeStatus(EnumMenuStatus status) {
+        if (status == null) {
+            return EnumMenuStatus.ON_SALE;
+        }
+        if (EnumMenuStatus.DELETED.equals(status)) {
+            throw new BusinessException(ErrorCode.INVALID_MENU_UPDATE);
+        }
+        return status;
+    }
+
+    private int calculateTaxPrice(Integer price) {
+        return (int) Math.round(price * 0.1);
+    }
+
+    private boolean hasFile(MultipartFile file) {
+        return file != null && !file.isEmpty();
+    }
+
+    private void runAfterCommit(Runnable task) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                task.run();
+            }
+        });
     }
 }
