@@ -46,6 +46,20 @@ public class Menu {
     @Column(nullable = false)
     private Integer taxPrice;
 
+    public void update(MenuCategory menuCategory, String menuName, String menuDescription,
+                       Integer price, Integer taxPrice, EnumMenuStatus status) {
+        this.menuCategory = menuCategory;
+        this.menuName = menuName;
+        this.menuDescription = menuDescription;
+        this.price = price;
+        this.taxPrice = taxPrice;
+        this.status = status;
+    }
+
+    public void changeImage(String menuImage) {
+        this.menuImage = menuImage;
+    }
+
     public void putOnSale() {
         this.status = EnumMenuStatus.ON_SALE;
     }

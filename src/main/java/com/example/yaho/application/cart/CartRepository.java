@@ -12,7 +12,8 @@ import java.util.Optional;
 
 public interface CartRepository extends JpaRepository<Cart, Long> {
 
-    @Query("SELECT c FROM Cart c WHERE c.user.userId = :userId")
+    // 삭제 대상 조회는 options를 함께 가져온다. (cascade 삭제 시 장바구니마다 조회하는 N+1 방지)
+    @Query("SELECT DISTINCT c FROM Cart c LEFT JOIN FETCH c.options WHERE c.user.userId = :userId")
     List<Cart> findAllByUserId(@Param("userId") Long userId);
 
     boolean existsByUser_UserIdAndStore_StoreIdNot(Long userId, Long storeId);
@@ -20,14 +21,16 @@ public interface CartRepository extends JpaRepository<Cart, Long> {
     @Query("SELECT c FROM Cart c WHERE c.cartId = :cartId AND c.user.userId = :userId")
     Optional<Cart> findByCartIdAndUserId(@Param("cartId") Long cartId, @Param("userId") Long userId);
 
-    @Query("SELECT c FROM Cart c WHERE c.menu.menuId IN :menuIds")
+    @Query("SELECT DISTINCT c FROM Cart c LEFT JOIN FETCH c.options WHERE c.menu.menuId IN :menuIds")
     List<Cart> findAllByMenuIds(@Param("menuIds") Collection<Long> menuIds);
 
     @Query("""
         SELECT DISTINCT c
         FROM Cart c
-        JOIN c.options o
-        WHERE o.menuOption.moId IN :moIds
+        LEFT JOIN FETCH c.options
+        WHERE c.cartId IN (
+            SELECT o.cart.cartId FROM CartOption o WHERE o.menuOption.moId IN :moIds
+        )
     """)
     List<Cart> findAllByMenuOptionIds(@Param("moIds") Collection<Long> moIds);
 
