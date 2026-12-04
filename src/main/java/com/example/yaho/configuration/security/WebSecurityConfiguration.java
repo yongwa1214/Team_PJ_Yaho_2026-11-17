@@ -28,9 +28,9 @@ public class WebSecurityConfiguration {
 //    private final TokenAuthenticationEntryPoint tokenAuthenticationEntryPoint;
 //
 //    private final Oauth2AuthenticationRequestBasedOnCookieRepository repository;
-//    private final Oauth2AuthenticationSuccessHandler authenticationSuccessHandler;
-//    private final Oauth2AuthenticationFailureHandler authenticationFailureHandler;
-//    private final MyOauth2UserService myOauth2UserService;
+    private final Oauth2AuthenticationSuccessHandler authenticationSuccessHandler;
+    private final Oauth2AuthenticationFailureHandler authenticationFailureHandler;
+    private final MyOauth2UserService myOauth2UserService;
 //    private final ConstOAuth2 constOAuth2;
 
     //Bean 메소드
@@ -56,14 +56,15 @@ public class WebSecurityConfiguration {
                 .addFilterBefore(tokenAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
 
 //              // 아래는 소셜로그인
-//                .oauth2Login(oauth2 -> oauth2.authorizationEndpoint( auth -> auth.baseUri(constOAuth2.baseUri)
+                .oauth2Login(oauth2 -> oauth2
+//                        .authorizationEndpoint( auth -> auth.baseUri(constOAuth2.baseUri)
 //                                        .authorizationRequestRepository(repository)
 //                                )
 //                                .redirectionEndpoint( redirection -> redirection.baseUri(constOAuth2.redirectionBaseUri) )
-//                                .userInfoEndpoint( userInfo -> userInfo.userService(myOauth2UserService) )
-//                                .successHandler( authenticationSuccessHandler )
-//                                .failureHandler( authenticationFailureHandler )
-//                )
+                                .userInfoEndpoint( userInfo -> userInfo.userService(myOauth2UserService) )
+                                .successHandler( authenticationSuccessHandler )
+                                .failureHandler( authenticationFailureHandler )
+                )
 //                .addFilterBefore(new Oauth2AuthenticationCheckRedirectUriFilter(constOAuth2), OAuth2AuthorizationRequestRedirectFilter.class)
 //                //.logout(logout -> logout.logoutUrl("/api/user/sign-out").deleteCookies("JSESSIONID", "Authorization", "RefreshToken"))
 //                .exceptionHandling(e -> e.authenticationEntryPoint(tokenAuthenticationEntryPoint))
