@@ -1,0 +1,69 @@
+package com.example.yaho.entity.order;
+
+import com.example.yaho.configuration.enumCode.model.order.EnumFulfillmentType;
+import com.example.yaho.configuration.enumCode.model.order.EnumOrderStatus;
+import com.example.yaho.entity.Address;
+import com.example.yaho.entity.CreatedAt;
+import com.example.yaho.entity.store.Store;
+import com.example.yaho.entity.user.Users;
+import jakarta.persistence.*;
+import lombok.*;
+
+@Entity
+// order는 SQL 예약어라 따옴표로 감싸야 한다.
+@Table(name = "\"order\"")
+@Getter
+@Builder
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@AllArgsConstructor
+public class Order extends CreatedAt {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long orderId;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "store_id", nullable = false)
+    private Store store;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", nullable = false)
+    private Users user;
+
+    // 주문 시점의 가게명. 이후 가게명이 바뀌어도 주문 내역은 유지된다.
+    @Column(nullable = false)
+    private String storeName;
+
+    @Column(nullable = false)
+    private Integer totalPrice;
+
+    // 수령 방식(직접수령, 배달). EnumFulfillmentType.CodeConverter(autoApply)로 code가 저장된다.
+    @Builder.Default
+    @Column(nullable = false, length = 20, columnDefinition = "VARCHAR(20) NOT NULL DEFAULT '01'")
+    private EnumFulfillmentType fulfillmentType = EnumFulfillmentType.PICKUP;
+
+    @Column(length = 15)
+    private String phone;
+
+    // postcode, address, addressDetail
+    @Embedded
+    private Address address;
+
+    @Column(columnDefinition = "TEXT")
+    private String storeRequest;
+
+    // EnumOrderStatus.CodeConverter(autoApply)로 code("01"~"04")가 저장된다.
+    @Builder.Default
+    @Column(nullable = false, length = 20, columnDefinition = "VARCHAR(20) NOT NULL DEFAULT '01'")
+    private EnumOrderStatus orderStatus = EnumOrderStatus.PENDING;
+
+    // 사용한 포인트
+    @Builder.Default
+    @Column(nullable = false)
+    private Integer pointAmount = 0;
+
+    // 적립 예정 포인트
+    @Builder.Default
+    @Column(nullable = false)
+    private Integer getPoint = 0;
+}
