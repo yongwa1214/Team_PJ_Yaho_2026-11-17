@@ -1,4 +1,4 @@
-package com.example.yaho.configuration.security;
+package com.example.yaho.configuration.security.oauth;
 
 import com.example.yaho.application.user.UserMapper;
 import com.example.yaho.application.user.UserRepository;

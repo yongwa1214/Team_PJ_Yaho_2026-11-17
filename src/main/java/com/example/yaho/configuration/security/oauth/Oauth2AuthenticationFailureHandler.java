@@ -1,4 +1,4 @@
-package com.example.yaho.configuration.security;
+package com.example.yaho.configuration.security.oauth;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
