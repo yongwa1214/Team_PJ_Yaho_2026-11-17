@@ -20,7 +20,7 @@ import java.util.Base64;
  * PayPay 클라이언트에서 @FeignClient(configuration = PayPayClientConfiguration.class)로만 연결할 것.
  */
 @RequiredArgsConstructor
-@Configuration(proxyBeanMethods = false)
+//@Configuration(proxyBeanMethods = false)
 public class PayPayClientConfiguration {
     private static final String CONTENT_TYPE_JSON = "application/json;charset=UTF-8;";
     private static final String EMPTY = "empty";

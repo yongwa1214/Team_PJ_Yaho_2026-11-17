@@ -37,6 +37,12 @@ public class Order extends CreatedAt {
     @Column(nullable = false)
     private Integer totalPrice;
 
+    // 주문 시점의 배달비. 이후 가게의 배달비가 바뀌어도 주문 내역은 유지된다. (직접수령은 0)
+    // 기존 데이터가 있어도 컬럼이 추가되도록 기본값을 둔다.
+    @Builder.Default
+    @Column(nullable = false, columnDefinition = "INTEGER NOT NULL DEFAULT 0")
+    private Integer deliveryFee = 0;
+
     // 수령 방식(직접수령, 배달). EnumFulfillmentType.CodeConverter(autoApply)로 code가 저장된다.
     @Builder.Default
     @Column(nullable = false, length = 20, columnDefinition = "VARCHAR(20) NOT NULL DEFAULT '01'")

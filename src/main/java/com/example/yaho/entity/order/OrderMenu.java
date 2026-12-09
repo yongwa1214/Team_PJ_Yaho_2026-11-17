@@ -22,6 +22,11 @@ public class OrderMenu {
     @Column(nullable = false)
     private Long menuId;
 
+    // 주문 시점의 메뉴명. 메뉴가 바뀌거나 삭제되어도 주문 내역에서 이름을 보여주기 위해 저장한다.
+    // 기존 데이터가 있어도 컬럼이 추가되도록 기본값을 둔다.
+    @Column(nullable = false, length = 100, columnDefinition = "VARCHAR(100) NOT NULL DEFAULT ''")
+    private String menuName;
+
     // 주문 수량
     @Column(nullable = false)
     private Integer menuAmount;
