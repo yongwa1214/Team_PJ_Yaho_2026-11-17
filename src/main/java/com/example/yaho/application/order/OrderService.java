@@ -233,7 +233,25 @@ public class OrderService {
         Order order = orderRepository.findByOrderIdAndUserId(orderId, jwtUserDetails.getUserId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
 
-        List<OrderMenu> orderMenus = orderMenuRepository.findAllByOrderIds(List.of(orderId));
+        return toOrderDetail(order);
+    }
+
+    // 사장이 자기 가게에 들어온 주문 하나를 조회한다. 남의 가게 주문은 ORDER_NOT_FOUND로 응답한다.
+    @Transactional(readOnly = true)
+    public OrderDetailGetRes getStoreOrderDetail(Long orderId, JwtUserDetails jwtUserDetails) {
+        if (jwtUserDetails == null) {
+            throw new BusinessException(ErrorCode.LOGIN_REQUIRED);
+        }
+
+        Order order = orderRepository.findById(orderId)
+                .filter(found -> found.getStore().getUser().getUserId().equals(jwtUserDetails.getUserId()))
+                .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
+
+        return toOrderDetail(order);
+    }
+
+    private OrderDetailGetRes toOrderDetail(Order order) {
+        List<OrderMenu> orderMenus = orderMenuRepository.findAllByOrderIds(List.of(order.getOrderId()));
 
         // 옵션과 메뉴 이미지는 메뉴마다 조회하지 않고 한 번에 가져온다.
         Map<Long, List<OrderOption>> optionsByOmId = orderMenus.isEmpty() ? Map.of()

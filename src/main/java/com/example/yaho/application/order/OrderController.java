@@ -42,6 +42,13 @@ public class OrderController {
     }
 
 
+    // 사장의 가게 주문 상세. 다른 가게의 주문이면 404로 응답한다.
+    @GetMapping("/store/{orderId}")
+    public ResponseEntity<OrderDetailGetRes> getStoreOrderDetail(@PathVariable Long orderId
+                                                               , @AuthenticationPrincipal JwtUserDetails jwtUserDetails) {
+        return ResponseEntity.ok(orderService.getStoreOrderDetail(orderId, jwtUserDetails));
+    }
+
     // 주문 insert
     @PostMapping
     public ResponseEntity<OrderPostRes> postOrder(@RequestBody @Valid OrderPostReq req
