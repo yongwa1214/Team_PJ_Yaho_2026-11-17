@@ -4,9 +4,11 @@ import com.example.yaho.entity.order.Order;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import jakarta.persistence.LockModeType;
 import java.util.Optional;
 
 public interface OrderRepository extends JpaRepository<Order, Long> {
@@ -19,4 +21,9 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     // 본인 주문만 조회한다. 남의 주문이면 비어 있다.
     @Query("SELECT o FROM Order o JOIN FETCH o.store WHERE o.orderId = :orderId AND o.user.userId = :userId")
     Optional<Order> findByOrderIdAndUserId(@Param("orderId") Long orderId, @Param("userId") Long userId);
+
+    // 상태 변경용 조회. 동시에 들어온 요청이 같은 상태를 보고 바꾸지 않도록 행을 잠근다.
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT o FROM Order o WHERE o.orderId = :orderId")
+    Optional<Order> findByIdForUpdate(@Param("orderId") Long orderId);
 }

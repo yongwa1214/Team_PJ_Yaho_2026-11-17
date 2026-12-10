@@ -72,4 +72,17 @@ public class Order extends CreatedAt {
     @Builder.Default
     @Column(nullable = false)
     private Integer getPoint = 0;
+
+    // 주문접수 → 조리중 → 완료 순서로만 진행하며, 취소는 조리 시작 전에만 할 수 있다.
+    public boolean canChangeStatusTo(EnumOrderStatus next) {
+        return switch (orderStatus) {
+            case PENDING -> next == EnumOrderStatus.PREPARING || next == EnumOrderStatus.CANCELED;
+            case PREPARING -> next == EnumOrderStatus.COMPLETED;
+            case COMPLETED, CANCELED -> false;
+        };
+    }
+
+    public void changeStatus(EnumOrderStatus next) {
+        this.orderStatus = next;
+    }
 }

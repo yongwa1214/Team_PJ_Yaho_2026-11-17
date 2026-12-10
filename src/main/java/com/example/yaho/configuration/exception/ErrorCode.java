@@ -23,6 +23,7 @@ public enum ErrorCode {
     STORE_CLOSED(HttpStatus.BAD_REQUEST, "영업중인 가게가 아닙니다."),
     MIN_ORDER_PRICE_NOT_MET(HttpStatus.BAD_REQUEST, "최소 주문 금액을 충족하지 않습니다."),
     POINT_NOT_ENOUGH(HttpStatus.BAD_REQUEST, "보유 포인트가 부족합니다."),
+    INVALID_ORDER_STATUS_CHANGE(HttpStatus.CONFLICT, "변경할 수 없는 주문 상태입니다."),
     INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버 내부 오류가 발생했습니다.");
 
     private final HttpStatus status;

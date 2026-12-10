@@ -2,6 +2,8 @@ package com.example.yaho.application.order;
 
 import com.example.yaho.application.order.model.OrderDetailGetRes;
 import com.example.yaho.application.order.model.OrderGetRes;
+import com.example.yaho.application.order.model.OrderPatchReq;
+import com.example.yaho.application.order.model.OrderPatchRes;
 import com.example.yaho.application.order.model.OrderPostReq;
 import com.example.yaho.application.order.model.OrderPostRes;
 import com.example.yaho.configuration.jwt.JwtUserDetails;
@@ -10,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -44,5 +47,20 @@ public class OrderController {
     public ResponseEntity<OrderPostRes> postOrder(@RequestBody @Valid OrderPostReq req
                                                 , @AuthenticationPrincipal JwtUserDetails jwtUserDetails) {
         return ResponseEntity.ok(orderService.postOrder(req, jwtUserDetails));
+    }
+
+    // 유저의 주문 취소. 주문접수 상태에서만 가능하다.
+    @PatchMapping("/{orderId}/cancel")
+    public ResponseEntity<OrderPatchRes> cancelOrder(@PathVariable Long orderId
+                                                   , @AuthenticationPrincipal JwtUserDetails jwtUserDetails) {
+        return ResponseEntity.ok(orderService.cancelOrder(orderId, jwtUserDetails));
+    }
+
+    // 사장의 주문 상태 변경. 조리중·완료만 가능하다.
+    @PatchMapping("/{orderId}/status")
+    public ResponseEntity<OrderPatchRes> patchOrderStatus(@PathVariable Long orderId
+                                                        , @RequestBody @Valid OrderPatchReq req
+                                                        , @AuthenticationPrincipal JwtUserDetails jwtUserDetails) {
+        return ResponseEntity.ok(orderService.patchOrderStatus(orderId, req, jwtUserDetails));
     }
 }

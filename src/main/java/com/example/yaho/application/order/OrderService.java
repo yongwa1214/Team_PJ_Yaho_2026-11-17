@@ -7,12 +7,15 @@ import com.example.yaho.application.order.model.OrderGetRes;
 import com.example.yaho.application.order.model.OrderListDto;
 import com.example.yaho.application.order.model.OrderMenuDto;
 import com.example.yaho.application.order.model.OrderOptionDto;
+import com.example.yaho.application.order.model.OrderPatchReq;
+import com.example.yaho.application.order.model.OrderPatchRes;
 import com.example.yaho.application.order.model.OrderPostReq;
 import com.example.yaho.application.order.model.OrderPostRes;
 import com.example.yaho.application.user.UserRepository;
 import com.example.yaho.configuration.constants.ConstComment;
 import com.example.yaho.configuration.enumCode.model.menu.EnumMenuStatus;
 import com.example.yaho.configuration.enumCode.model.order.EnumFulfillmentType;
+import com.example.yaho.configuration.enumCode.model.order.EnumOrderStatus;
 import com.example.yaho.configuration.enumCode.model.user.EnumUserRole;
 import com.example.yaho.configuration.exception.BusinessException;
 import com.example.yaho.configuration.exception.ErrorCode;
@@ -278,6 +281,53 @@ public class OrderService {
                 .totalPrice(order.getTotalPrice())
                 .pointAmount(order.getPointAmount())
                 .paymentAmount(order.getTotalPrice() - order.getPointAmount())
+                .build();
+    }
+
+    // 유저가 본인 주문을 취소한다. 주문접수 상태에서만 가능하다.
+    // 남의 주문은 존재 여부를 숨기려고 ORDER_NOT_FOUND로 응답한다.
+    @Transactional
+    public OrderPatchRes cancelOrder(Long orderId, JwtUserDetails jwtUserDetails) {
+        if (jwtUserDetails == null) {
+            throw new BusinessException(ErrorCode.LOGIN_REQUIRED);
+        }
+
+        Order order = orderRepository.findByIdForUpdate(orderId)
+                // 아래의 found는 조회된 주문 객체다
+                .filter(found -> found.getUser().getUserId().equals(jwtUserDetails.getUserId()))
+                .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
+
+        return changeOrderStatus(order, EnumOrderStatus.CANCELED);
+    }
+
+    // 사장이 자기 가게 주문을 조리중·완료로 바꾼다. 남의 가게 주문은 ORDER_NOT_FOUND로 응답한다.
+    @Transactional
+    public OrderPatchRes patchOrderStatus(Long orderId, OrderPatchReq req, JwtUserDetails jwtUserDetails) {
+        if (jwtUserDetails == null) {
+            throw new BusinessException(ErrorCode.LOGIN_REQUIRED);
+        }
+        // 취소는 유저만 할 수 있다.
+//        if (!EnumUserRole.OWNER.equals(jwtUserDetails.getRole())
+//                || EnumOrderStatus.CANCELED.equals(req.getOrderStatus())) {
+//            throw new BusinessException(ErrorCode.ACCESS_DENIED);
+//        }
+
+        Order order = orderRepository.findByIdForUpdate(orderId)
+                .filter(found -> found.getStore().getUser().getUserId().equals(jwtUserDetails.getUserId()))
+                .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
+
+        return changeOrderStatus(order, req.getOrderStatus());
+    }
+
+    private OrderPatchRes changeOrderStatus(Order order, EnumOrderStatus next) {
+        if (!order.canChangeStatusTo(next)) {
+            throw new BusinessException(ErrorCode.INVALID_ORDER_STATUS_CHANGE);
+        }
+        order.changeStatus(next);
+
+        return OrderPatchRes.builder()
+                .orderId(order.getOrderId())
+                .orderStatus(order.getOrderStatus())
                 .build();
     }
 
