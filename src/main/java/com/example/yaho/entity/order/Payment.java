@@ -47,4 +47,16 @@ public class Payment extends CreatedAt {
     // 가맹점 결제 ID (UUID 36자)
     @Column(nullable = false, length = 36)
     private String merchantPaymentId;
+
+    // 결제 완료 시 PayPay의 실제 거래 ID로 tid를 바꾼다.
+    public void complete(String tid) {
+        this.paymentStatus = EnumPaymentStatus.COMPLETED;
+        if (tid != null && !tid.isBlank()) {
+            this.tid = tid;
+        }
+    }
+
+    public void changeStatus(EnumPaymentStatus next) {
+        this.paymentStatus = next;
+    }
 }

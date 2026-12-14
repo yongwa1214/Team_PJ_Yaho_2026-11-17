@@ -7,6 +7,7 @@ public record CreateCodeReq(
         String merchantPaymentId
         ,MoneyAmount amount
         ,String codeType
+        ,String orderDescription
         ,String redirectUrl
         ,String redirectType
 
