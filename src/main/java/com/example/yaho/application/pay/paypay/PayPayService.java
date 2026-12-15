@@ -11,7 +11,7 @@ import com.example.yaho.application.pay.paypay.model.PayPayPostReq;
 import com.example.yaho.application.pay.paypay.model.PayPayPostRes;
 import com.example.yaho.configuration.constants.ConstPayPay;
 import com.example.yaho.configuration.enumCode.model.order.EnumOrderStatus;
-import com.example.yaho.configuration.enumCode.model.order.EnumPaymentStatus;
+import com.example.yaho.configuration.enumCode.model.pay.EnumPaymentStatus;
 import com.example.yaho.configuration.enumCode.model.user.EnumUserRole;
 import com.example.yaho.configuration.exception.BusinessException;
 import com.example.yaho.configuration.exception.ErrorCode;

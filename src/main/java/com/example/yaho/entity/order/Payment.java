@@ -1,6 +1,6 @@
 package com.example.yaho.entity.order;
 
-import com.example.yaho.configuration.enumCode.model.order.EnumPaymentStatus;
+import com.example.yaho.configuration.enumCode.model.pay.EnumPaymentStatus;
 import com.example.yaho.entity.CreatedAt;
 import jakarta.persistence.*;
 import lombok.*;

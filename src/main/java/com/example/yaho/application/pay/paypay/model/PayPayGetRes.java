@@ -1,6 +1,6 @@
 package com.example.yaho.application.pay.paypay.model;
 
-import com.example.yaho.configuration.enumCode.model.order.EnumPaymentStatus;
+import com.example.yaho.configuration.enumCode.model.pay.EnumPaymentStatus;
 import lombok.Builder;
 import lombok.Getter;
 
