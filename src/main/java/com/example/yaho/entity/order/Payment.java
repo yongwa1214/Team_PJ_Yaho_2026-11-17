@@ -4,6 +4,7 @@ import com.example.yaho.configuration.enumCode.model.order.EnumPaymentStatus;
 import com.example.yaho.entity.CreatedAt;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.ColumnDefault;
 
 @Entity
 @Getter
@@ -32,7 +33,8 @@ public class Payment extends CreatedAt {
 
     // EnumPaymentStatus.CodeConverter(autoApply)로 code("01"~"04")가 저장된다.
     @Builder.Default
-    @Column(nullable = false, length = 20, columnDefinition = "VARCHAR(20) NOT NULL DEFAULT '01'")
+    @Column(nullable = false, length = 20)
+    @ColumnDefault("'01'")
     private EnumPaymentStatus paymentStatus = EnumPaymentStatus.READY;
 
     // 결제 업체 거래 ID

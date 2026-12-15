@@ -8,6 +8,7 @@ import com.example.yaho.entity.store.Store;
 import com.example.yaho.entity.user.Users;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.ColumnDefault;
 
 @Entity
 // order는 SQL 예약어라 따옴표로 감싸야 한다.
@@ -40,12 +41,13 @@ public class Order extends CreatedAt {
     // 주문 시점의 배달비. 이후 가게의 배달비가 바뀌어도 주문 내역은 유지된다. (직접수령은 0)
     // 기존 데이터가 있어도 컬럼이 추가되도록 기본값을 둔다.
     @Builder.Default
-    @Column(nullable = false, columnDefinition = "INTEGER NOT NULL DEFAULT 0")
+    @Column(nullable = false)
+    @ColumnDefault("0")
     private Integer deliveryFee = 0;
 
     // 수령 방식(직접수령, 배달). EnumFulfillmentType.CodeConverter(autoApply)로 code가 저장된다.
     @Builder.Default
-    @Column(nullable = false, length = 20, columnDefinition = "VARCHAR(20) NOT NULL DEFAULT '01'")
+    @Column(nullable = false, length = 20)
     private EnumFulfillmentType fulfillmentType = EnumFulfillmentType.PICKUP;
 
     @Column(length = 15)
@@ -59,8 +61,9 @@ public class Order extends CreatedAt {
     private String storeRequest;
 
     // EnumOrderStatus.CodeConverter(autoApply)로 code("01"~"04")가 저장된다.
+    // column에 columnDefinition
     @Builder.Default
-    @Column(nullable = false, length = 20, columnDefinition = "VARCHAR(20) NOT NULL DEFAULT '01'")
+    @Column(nullable = false, length = 20)
     private EnumOrderStatus orderStatus = EnumOrderStatus.PENDING;
 
     // 사용한 포인트

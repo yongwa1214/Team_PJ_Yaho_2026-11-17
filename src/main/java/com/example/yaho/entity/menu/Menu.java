@@ -4,6 +4,7 @@ import com.example.yaho.configuration.enumCode.model.menu.EnumMenuStatus;
 import com.example.yaho.entity.store.Store;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.ColumnDefault;
 
 @Entity
 @Getter
@@ -40,7 +41,8 @@ public class Menu {
 
     // EnumMenuStatus.CodeConverter(autoApply)로 소문자 code가 저장된다.
     @Builder.Default
-    @Column(nullable = false, length = 20, columnDefinition = "VARCHAR(20) NOT NULL DEFAULT 'on_sale'")
+    @Column(nullable = false, length = 20)
+    @ColumnDefault("'on_sale'")
     private EnumMenuStatus status = EnumMenuStatus.ON_SALE;
 
     @Column(nullable = false)
