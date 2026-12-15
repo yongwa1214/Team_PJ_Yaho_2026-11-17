@@ -1,4 +1,4 @@
-package com.example.yaho.configuration.enumCode.model.order;
+package com.example.yaho.configuration.enumCode.model.pay;
 
 import com.example.yaho.configuration.enumCode.AbstractEnumCodeConverter;
 import com.example.yaho.configuration.enumCode.EnumMapperType;

@@ -1,5 +1,6 @@
 package com.example.yaho.application.user.model;
 
+import com.example.yaho.configuration.enumCode.model.user.EnumLoginType;
 import com.example.yaho.configuration.enumCode.model.user.EnumUserRole;
 import com.example.yaho.entity.user.Users;
 import lombok.*;
@@ -17,7 +18,7 @@ public class AccountResponseDto {
     private String phone;
     private Integer point;
     private Boolean status;
-    private String loginType;
+    private EnumLoginType loginType;
 
     public static AccountResponseDto from(Users user){
         return AccountResponseDto.builder()

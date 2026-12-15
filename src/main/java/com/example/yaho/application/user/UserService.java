@@ -2,6 +2,7 @@ package com.example.yaho.application.user;
 
 import com.example.yaho.application.user.model.*;
 import com.example.yaho.configuration.constants.ConstJwt;
+import com.example.yaho.configuration.enumCode.model.user.EnumLoginType;
 import com.example.yaho.entity.user.Users;
 import com.example.yaho.configuration.jwt.JwtProvider;
 import com.example.yaho.configuration.jwt.JwtUserDetails;
@@ -119,12 +120,9 @@ public class UserService {
 
     // 새로 추가: 상세 유저 정보(AccountResponseDto)를 반환하는 로그인 메서드
     public AccountResponseDto loginDetail(LoginRequestDto requestDto, HttpServletResponse response) {
-        Users user = userMapper.findByEmail(requestDto.getEmail());
+        Users user = userRepository.findByEmail(requestDto.getEmail())
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 이메일입니다."));
         JwtUserDetails jwtUserDetails = new JwtUserDetails(user.getUserId(),user.getRole());
-
-        if (user == null) {
-            throw new IllegalArgumentException("존재하지 않는 이메일입니다.");
-        }
 
         if (Boolean.FALSE.equals(user.getStatus())) {
             throw new IllegalStateException("비활성화된 계정입니다.");
@@ -145,15 +143,13 @@ public class UserService {
     }
 
     public AccountResponseDto getMyInfo(Long userId){
-        Users user = userMapper.findById(userId);
-        if(user == null){
-            throw new IllegalArgumentException("존재하지 않는 사용자입니다.");
-        }
+        Users user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
         return AccountResponseDto.from(user);
     }
 
     public void signup(SignupRequestDto requestDto){
-        if (userMapper.findByEmail(requestDto.getEmail()) != null) {
+        if (userRepository.findByEmail(requestDto.getEmail()).isPresent()) {
             throw new IllegalArgumentException("이미 가입된 이메일입니다");
         }
 
@@ -175,19 +171,16 @@ public class UserService {
                 .phone(requestDto.getPhone())
                 .point(0)
                 .status(true)
-                .loginType("local")
+                .loginType(EnumLoginType.LOCAL)
                 .build();
         //accountMapper.insertUser(user);
         userRepository.save(user);
     }
 
     public LoginResponseDto login(LoginRequestDto requestDto, HttpServletResponse response) {
-        Users user = userMapper.findByEmail(requestDto.getEmail());
+        Users user = userRepository.findByEmail(requestDto.getEmail())
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 이메일입니다."));
         JwtUserDetails jwtUserDetails = new JwtUserDetails(user.getUserId(), user.getRole());
-
-        if (user == null) {
-            throw new IllegalArgumentException("존재하지 않는 이메일입니다.");
-        }
 
         if (Boolean.FALSE.equals(user.getStatus())) {
             throw new IllegalStateException("비활성화된 계정입니다.");

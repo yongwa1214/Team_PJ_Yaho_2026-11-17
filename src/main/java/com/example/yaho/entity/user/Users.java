@@ -1,5 +1,6 @@
 package com.example.yaho.entity.user;
 
+import com.example.yaho.configuration.enumCode.model.user.EnumLoginType;
 import com.example.yaho.configuration.enumCode.model.user.EnumUserRole;
 import com.example.yaho.entity.UpdatedAt;
 import jakarta.persistence.*;
@@ -44,5 +45,5 @@ public class Users extends UpdatedAt {
     private Boolean status;
 
     @Column(nullable = false, length = 20)
-    private String loginType;
+    private EnumLoginType loginType;
 }

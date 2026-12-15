@@ -1,6 +1,6 @@
 package com.example.yaho.configuration.security.oauth;
 
-import com.example.yaho.application.user.UserMapper;
+import com.example.yaho.application.user.UserRepository;
 import com.example.yaho.configuration.jwt.JwtProvider;
 import com.example.yaho.configuration.jwt.JwtUserDetails;
 import com.example.yaho.entity.user.Users;
@@ -19,7 +19,7 @@ import java.io.IOException;
 @RequiredArgsConstructor
 public class Oauth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
 
-    private final UserMapper userMapper;
+    private final UserRepository userRepository;
     private final JwtProvider jwtProvider;
 
     @Override
@@ -31,10 +31,8 @@ public class Oauth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
         OAuth2User oAuth2User = (OAuth2User) authentication.getPrincipal();
         String email = (String) oAuth2User.getAttributes().get("email");
 
-        Users user = userMapper.findByEmail(email);
-        if (user == null) {
-            throw new IllegalArgumentException("소셜 로그인 사용자를 찾을 수 없습니다.");
-        }
+        Users user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new IllegalArgumentException("소셜 로그인 사용자를 찾을 수 없습니다."));
 
         JwtUserDetails jwtUserDetails = new JwtUserDetails(user.getUserId(), user.getRole());
 
