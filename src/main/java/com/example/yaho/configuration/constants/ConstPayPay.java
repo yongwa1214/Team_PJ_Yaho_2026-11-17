@@ -12,5 +12,6 @@ public class ConstPayPay {
     public final String merchantId;
     public final String clientId;
     public final boolean sandbox;
+    public final String redirectUrl; // 결제 후 돌아올 프론트 화면 주소
 
 }

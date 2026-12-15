@@ -22,8 +22,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.util.UriComponentsBuilder;
 
-import java.net.URI;
 import java.util.List;
 import java.util.UUID;
 
@@ -45,9 +45,9 @@ public class PayPayService {
 
     // 주문의 PayPay 결제 코드를 만들고 결제대기 상태의 Payment를 저장한다.
     // PayPay 외부 호출 동안 DB 커넥션을 잡지 않도록 @Transactional을 쓰지 않는다. (저장은 repository 단위로 커밋된다)
-    public PayPayPostRes postPayment(Long orderId, PayPayPostReq req, JwtUserDetails jwtUserDetails) {
+    public PayPayPostRes postPayment(PayPayPostReq req, JwtUserDetails jwtUserDetails) {
+        Long orderId = req.getOrderId();
         Order order = findMyOrder(orderId, jwtUserDetails);
-        validateRedirectUrl(req.getRedirectUrl());
 
         // 취소됐거나 이미 진행 중인 주문은 결제할 수 없다.
         if (!EnumOrderStatus.PENDING.equals(order.getOrderStatus())) {
@@ -75,7 +75,7 @@ public class PayPayService {
                 .amount(new MoneyAmount(paymentAmount, CURRENCY))
                 .codeType(CODE_TYPE)
                 .orderDescription(order.getStoreName() + " 주문")
-                .redirectUrl(req.getRedirectUrl())
+                .redirectUrl(createRedirectUrl(orderId))
                 .redirectType(REDIRECT_TYPE)
                 .build());
 
@@ -147,17 +147,11 @@ public class PayPayService {
         }
     }
 
-    // 허용 주소 목록이 아직 없어 http/https 형식만 확인한다.
-    private void validateRedirectUrl(String redirectUrl) {
-        try {
-            URI uri = URI.create(redirectUrl);
-            boolean web = "http".equalsIgnoreCase(uri.getScheme()) || "https".equalsIgnoreCase(uri.getScheme());
-            if (!web || uri.getHost() == null) {
-                throw new BusinessException(ErrorCode.INVALID_REDIRECT_URL);
-            }
-        } catch (IllegalArgumentException e) {
-            throw new BusinessException(ErrorCode.INVALID_REDIRECT_URL);
-        }
+    // 돌아온 프론트가 어느 주문인지 알 수 있도록 설정된 주소에 orderId를 붙인다.
+    private String createRedirectUrl(Long orderId) {
+        return UriComponentsBuilder.fromUriString(constPayPay.redirectUrl)
+                .queryParam("orderId", orderId)
+                .toUriString();
     }
 
     private CreateCodeRes createCode(CreateCodeReq request) {

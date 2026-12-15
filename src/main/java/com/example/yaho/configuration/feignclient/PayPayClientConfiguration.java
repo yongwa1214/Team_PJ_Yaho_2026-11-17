@@ -22,7 +22,7 @@ import java.util.Base64;
 @RequiredArgsConstructor
 //@Configuration(proxyBeanMethods = false)
 public class PayPayClientConfiguration {
-    private static final String CONTENT_TYPE_JSON = "application/json;charset=UTF-8;";
+    private static final String CONTENT_TYPE_JSON = "application/json;charset=UTF-8";
     private static final String EMPTY = "empty";
     private static final String NONCE_CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
     private static final int NONCE_LENGTH = 8;
@@ -49,7 +49,7 @@ public class PayPayClientConfiguration {
                     constPayPay.apiKey, signature, nonce, epoch, bodyHash));
 
             if (hasBody) {
-                replaceHeader(template, "Content-Type", "application/json;charset=UTF-8");
+                replaceHeader(template, "Content-Type", CONTENT_TYPE_JSON);
             }
             if (constPayPay.merchantId != null && !constPayPay.merchantId.isBlank()) {
                 template.header("X-ASSUME-MERCHANT", constPayPay.merchantId);
