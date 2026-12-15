@@ -1,6 +1,9 @@
 package com.example.yaho.configuration.security;
 
 import com.example.yaho.configuration.jwt.TokenAuthenticationFilter;
+import com.example.yaho.configuration.security.oauth.MyOauth2UserService;
+import com.example.yaho.configuration.security.oauth.Oauth2AuthenticationFailureHandler;
+import com.example.yaho.configuration.security.oauth.Oauth2AuthenticationSuccessHandler;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.*;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;

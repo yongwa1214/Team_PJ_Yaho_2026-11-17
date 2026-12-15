@@ -29,11 +29,14 @@ constants:
   oauth2: # 소셜 로그인 관련은 여기 밑에 작성. 인덴트 지킬 것
 
   pay: # PayPay 결제 연동 관련은 여기 밑에 작성. 인덴트 지킬 것
-    api-key: ${PAYPAY_API_KEY}
-    api-secret: ${PAYPAY_API_SECRET}
-    merchant-id: ${PAYPAY_MERCHANT_ID}
-    client-id: ${PAYPAY_CLIENT_ID}
-    sandbox: true
+    paypay:
+      base-url: https://apigw.sandbox.paypay.ne.jp
+      redirect-url: ${PAYPAY_REDIRECT_URL}
+      api-key: ${PAYPAY_API_KEY}
+      api-secret: ${PAYPAY_API_SECRET}
+      merchant-id: ${PAYPAY_MERCHANT_ID}
+      client-id: ${PAYPAY_CLIENT_ID}
+      sandbox: true
 
 spring:
   application:

@@ -1,12 +1,24 @@
 package com.example.yaho.application.order;
 
-import com.example.yaho.application.order.model.OrderReq;
+import com.example.yaho.application.order.model.OrderDetailGetRes;
+import com.example.yaho.application.order.model.OrderGetRes;
+import com.example.yaho.application.order.model.OrderPatchReq;
+import com.example.yaho.application.order.model.OrderPatchRes;
+import com.example.yaho.application.order.model.OrderPostReq;
+import com.example.yaho.application.order.model.OrderPostRes;
+import com.example.yaho.configuration.jwt.JwtUserDetails;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 
 @RestController
 @RequiredArgsConstructor
@@ -15,10 +27,47 @@ public class OrderController {
 
     private final OrderService orderService;
 
-    @PostMapping
-    public ResponseEntity<?> insertOrder(@RequestBody OrderReq req) {
-        Long result = orderService.insertOrder(req);
-        return ResponseEntity.ok(result);
+    // 내 주문 목록. page는 startIndex부터 시작하며 생략하면 첫 페이지다.
+    @GetMapping
+    public ResponseEntity<OrderGetRes> getOrders(@RequestParam(required = false) Integer page
+                                               , @AuthenticationPrincipal JwtUserDetails jwtUserDetails) {
+        return ResponseEntity.ok(orderService.getOrders(page, jwtUserDetails));
     }
 
+    // 내 주문 상세. 다른 사용자의 주문이면 404로 응답한다.
+    @GetMapping("/{orderId}")
+    public ResponseEntity<OrderDetailGetRes> getOrderDetail(@PathVariable Long orderId
+                                                          , @AuthenticationPrincipal JwtUserDetails jwtUserDetails) {
+        return ResponseEntity.ok(orderService.getOrderDetail(orderId, jwtUserDetails));
+    }
+
+
+    // 사장의 가게 주문 상세. 다른 가게의 주문이면 404로 응답한다.
+    @GetMapping("/store/{orderId}")
+    public ResponseEntity<OrderDetailGetRes> getStoreOrderDetail(@PathVariable Long orderId
+                                                               , @AuthenticationPrincipal JwtUserDetails jwtUserDetails) {
+        return ResponseEntity.ok(orderService.getStoreOrderDetail(orderId, jwtUserDetails));
+    }
+
+    // 주문 insert
+    @PostMapping
+    public ResponseEntity<OrderPostRes> postOrder(@RequestBody @Valid OrderPostReq req
+                                                , @AuthenticationPrincipal JwtUserDetails jwtUserDetails) {
+        return ResponseEntity.ok(orderService.postOrder(req, jwtUserDetails));
+    }
+
+    // 유저의 주문 취소. 주문접수 상태에서만 가능하다.
+    @PatchMapping("/{orderId}/cancel")
+    public ResponseEntity<OrderPatchRes> cancelOrder(@PathVariable Long orderId
+                                                   , @AuthenticationPrincipal JwtUserDetails jwtUserDetails) {
+        return ResponseEntity.ok(orderService.cancelOrder(orderId, jwtUserDetails));
+    }
+
+    // 사장의 주문 상태 변경. 조리중·완료만 가능하다.
+    @PatchMapping("/{orderId}/status")
+    public ResponseEntity<OrderPatchRes> patchOrderStatus(@PathVariable Long orderId
+                                                        , @RequestBody @Valid OrderPatchReq req
+                                                        , @AuthenticationPrincipal JwtUserDetails jwtUserDetails) {
+        return ResponseEntity.ok(orderService.patchOrderStatus(orderId, req, jwtUserDetails));
+    }
 }

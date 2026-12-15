@@ -1,4 +1,4 @@
-package com.example.yaho.configuration.security;
+package com.example.yaho.configuration.security.oauth;
 
 import com.example.yaho.application.user.UserMapper;
 import com.example.yaho.application.user.UserRepository;
@@ -22,7 +22,6 @@ import java.util.UUID;
 public class MyOauth2UserService extends DefaultOAuth2UserService {
     private final UserRepository userRepository;
     private final UserMapper userMapper;
-    private final PasswordEncoder passwordEncoder;
 
     @Override
     public OAuth2User loadUser(OAuth2UserRequest userRequest) throws OAuth2AuthenticationException {
@@ -36,14 +35,14 @@ public class MyOauth2UserService extends DefaultOAuth2UserService {
 
         String safeName = (name == null || name.isBlank()) ? "google_user" : (name.length() > 20 ? name.substring(0, 20) : name);
         String dummyPhone = "G_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
-        String encodedPassword = passwordEncoder.encode(UUID.randomUUID().toString());
+
 
         Users user = userRepository.findByEmail(email).orElseGet(() -> {
             Users newUser = Users.builder()
                     .role(EnumUserRole.USER)
                     .name(safeName)
                     .email(email)
-                    .password(encodedPassword)
+                    .password("")
                     .phone(dummyPhone)
                     .point(0)
                     .status(true)
