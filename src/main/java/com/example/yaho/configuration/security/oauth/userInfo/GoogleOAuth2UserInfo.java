@@ -10,17 +10,17 @@ public class GoogleOAuth2UserInfo extends Oauth2UserInfo {
 
     @Override
     public String getId() {
-        return attributes.get("sub").toString();
+        return attributes.get("sub") == null ? null : attributes.get("sub").toString();
     }
 
     @Override
     public String getName() {
-        return attributes.get("name").toString();
+        return attributes.get("name") == null ? null : attributes.get("name").toString();
     }
 
     @Override
     public String getEmail() {
-        return attributes.get("email").toString();
+        return attributes.get("email") == null ? null : attributes.get("email").toString();
     }
 
 
