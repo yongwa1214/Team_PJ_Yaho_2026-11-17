@@ -2,16 +2,22 @@ package com.example.yaho.configuration.security;
 
 import com.example.yaho.configuration.jwt.TokenAuthenticationFilter;
 import com.example.yaho.configuration.security.oauth.MyOauth2UserService;
+import com.example.yaho.configuration.security.oauth.MyOidcUserService;
 import com.example.yaho.configuration.security.oauth.Oauth2AuthenticationFailureHandler;
 import com.example.yaho.configuration.security.oauth.Oauth2AuthenticationSuccessHandler;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.*;
+import org.springframework.security.oauth2.client.oidc.authentication.OidcIdTokenDecoderFactory;
+import org.springframework.security.oauth2.client.registration.ClientRegistration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
+import org.springframework.security.oauth2.jwt.JwtDecoderFactory;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 
@@ -34,13 +40,14 @@ public class WebSecurityConfiguration {
     private final Oauth2AuthenticationSuccessHandler authenticationSuccessHandler;
     private final Oauth2AuthenticationFailureHandler authenticationFailureHandler;
     private final MyOauth2UserService myOauth2UserService;
+    private final MyOidcUserService myOidcUserService;
 //    private final ConstOAuth2 constOAuth2;
 
     //Bean 메소드
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         //람다식
-        return http.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)) //security가 session을 사용하지 않는다.
+        return http.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)) // OAuth 로그인 요청 상태를 콜백까지 보관하기 위해 필요한 경우 세션을 사용한다.
                 .httpBasic(httpBasicSpec -> httpBasicSpec.disable()) //시큐리티가 제공해주는 인증 처리 -> 사용 안 함
                 .formLogin(formLoginSpec -> formLoginSpec.disable()) //시큐리티가 제공해주는 인증 처리 -> 사용 안 함
                 .csrf(csrfSpec -> csrfSpec.disable()) // BE - csrf라는 공격이 있는데 공격을 막는 것이 기본으로 활성화 되어 있는데
@@ -64,7 +71,9 @@ public class WebSecurityConfiguration {
 //                                        .authorizationRequestRepository(repository)
 //                                )
 //                                .redirectionEndpoint( redirection -> redirection.baseUri(constOAuth2.redirectionBaseUri) )
-                                .userInfoEndpoint( userInfo -> userInfo.userService(myOauth2UserService) )
+                                .userInfoEndpoint(userInfo -> userInfo
+                                        .userService(myOauth2UserService)
+                                        .oidcUserService(myOidcUserService))
                                 .successHandler( authenticationSuccessHandler )
                                 .failureHandler( authenticationFailureHandler )
                 )
@@ -89,5 +98,16 @@ public class WebSecurityConfiguration {
 
     @Bean
     public PasswordEncoder passwordEncoder() { return new BCryptPasswordEncoder(); }
+
+    @Bean
+    public JwtDecoderFactory<ClientRegistration> idTokenDecoderFactory() {
+        OidcIdTokenDecoderFactory factory = new OidcIdTokenDecoderFactory();
+        factory.setJwsAlgorithmResolver(clientRegistration ->
+                "line".equals(clientRegistration.getRegistrationId())
+                        ? MacAlgorithm.HS256
+                        : SignatureAlgorithm.RS256
+        );
+        return factory;
+    }
 
 }

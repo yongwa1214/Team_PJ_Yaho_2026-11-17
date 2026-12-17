@@ -8,14 +8,14 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
-import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
-import java.util.Map;
 
 @Component
 @RequiredArgsConstructor
@@ -23,7 +23,9 @@ public class Oauth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
 
     private final UserRepository userRepository;
     private final JwtProvider jwtProvider;
-    private final ObjectMapper objectMapper;
+
+    @Value("${constants.oauth2.frontend-redirect-url}")
+    private String frontendRedirectUrl;
 
     @Override
     public void onAuthenticationSuccess(
@@ -32,7 +34,9 @@ public class Oauth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
             Authentication authentication
     ) throws IOException, ServletException {
         OAuth2User oAuth2User = (OAuth2User) authentication.getPrincipal();
-        String email = (String) oAuth2User.getAttributes().get("email");
+        String email = oAuth2User instanceof OidcUser oidcUser
+                ? oidcUser.getIdToken().getClaimAsString("email")
+                : (String) oAuth2User.getAttributes().get("email");
 
         Users user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new IllegalArgumentException("소셜 로그인 사용자를 찾을 수 없습니다."));
@@ -45,13 +49,6 @@ public class Oauth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
         response.addCookie(jwtProvider.createAccessTokenCookie(accessToken));
         response.addCookie(jwtProvider.createRefreshTokenCookie(refreshToken));
 
-        response.setStatus(HttpServletResponse.SC_OK);
-        response.setContentType("application/json;charset=UTF-8");
-        response.getWriter().write(objectMapper.writeValueAsString(Map.of(
-                "userId", user.getUserId(),
-                "email", user.getEmail(),
-                "name", user.getName(),
-                "role", user.getRole().name()
-        )));
+        response.sendRedirect(frontendRedirectUrl);
     }
 }

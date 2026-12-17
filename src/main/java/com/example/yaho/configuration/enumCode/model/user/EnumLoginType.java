@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 public enum EnumLoginType implements EnumMapperType {
     LOCAL("local", "일반")
     , GOOGLE("google", "구글")
+    , LINE("line", "LINE")
     ;
 
     private final String code;

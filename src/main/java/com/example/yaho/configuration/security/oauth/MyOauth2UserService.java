@@ -16,6 +16,7 @@ import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Service;
 
+import java.util.Map;
 import java.util.UUID;
 
 @Slf4j
@@ -27,54 +28,61 @@ public class MyOauth2UserService extends DefaultOAuth2UserService {
 
     @Override
     public OAuth2User loadUser(OAuth2UserRequest userRequest) throws OAuth2AuthenticationException {
-        OAuth2User oAuth2User = super.loadUser(userRequest);
+        OAuth2User oauth2User = super.loadUser(userRequest);
         String registrationId = userRequest.getClientRegistration().getRegistrationId();
+        processUser(registrationId, oauth2User.getAttributes());
+        return oauth2User;
+    }
+
+    public void processUser(String registrationId, Map<String, Object> attributes) {
         log.info("OAuth login requested for registrationId: {}", registrationId);
 
-        // 지원하지 않는 소셜 로그인이면 인증 실패로 처리한다. (필터 단계라 BusinessException은 응답으로 변환되지 않는다)
         EnumLoginType loginType = EnumConvertUtils.ofCode(EnumLoginType.class, registrationId);
         if (loginType == null) {
-            throw new OAuth2AuthenticationException(new OAuth2Error("unsupported_login_type"), "지원하지 않는 로그인 방식입니다: " + registrationId);
+            throw new OAuth2AuthenticationException(
+                    new OAuth2Error("unsupported_login_type"),
+                    "Unsupported social login type: " + registrationId
+            );
         }
 
-        Oauth2UserInfo userInfo = oauth2UserInfoFactory.getOauth2UserInfo(loginType, oAuth2User.getAttributes());
+        Oauth2UserInfo userInfo = oauth2UserInfoFactory.getOauth2UserInfo(loginType, attributes);
         if (userInfo == null) {
-            throw new OAuth2AuthenticationException(new OAuth2Error("unsupported_login_type"), "Unsupported social login type: " + registrationId);
+            throw new OAuth2AuthenticationException(
+                    new OAuth2Error("unsupported_login_type"),
+                    "Unsupported social login type: " + registrationId
+            );
         }
+
         String email = userInfo.getEmail();
         String name = userInfo.getName();
         if (email == null || email.isBlank()) {
             throw new OAuth2AuthenticationException(
                     new OAuth2Error("missing_email"),
-                    "Google 계정에서 이메일 정보를 확인할 수 없습니다."
+                    "The social provider did not return an email address."
             );
         }
 
-        String safeName = (name == null || name.isBlank()) ? "google_user" : (name.length() > 20 ? name.substring(0, 20) : name);
-        String dummyPhone = "G_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        String safeName = (name == null || name.isBlank()) ? registrationId + "_user"
+                : (name.length() > 20 ? name.substring(0, 20) : name);
+        String phonePrefix = registrationId.substring(0, 1).toUpperCase() + "_";
+        String dummyPhone = phonePrefix + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
 
-
-        Users user = userRepository.findByEmail(email).orElseGet(() -> {
-            Users newUser = Users.builder()
-                    .role(EnumUserRole.USER)
-                    .name(safeName)
-                    .email(email)
-                    .password("")
-                    .phone(dummyPhone)
-                    .point(0)
-                    .status(true)
-                    .loginType(loginType)
-                    .build();
-            return userRepository.save(newUser);
-        });
+        Users user = userRepository.findByEmail(email).orElseGet(() -> userRepository.save(Users.builder()
+                .role(EnumUserRole.USER)
+                .name(safeName)
+                .email(email)
+                .password("")
+                .phone(dummyPhone)
+                .point(0)
+                .status(true)
+                .loginType(loginType)
+                .build()));
 
         if (Boolean.FALSE.equals(user.getStatus())) {
             throw new OAuth2AuthenticationException(
                     new OAuth2Error("account_disabled"),
-                    "비활성화된 계정은 소셜 로그인할 수 없습니다."
+                    "Disabled accounts cannot sign in with a social provider."
             );
         }
-
-        return oAuth2User;
     }
 }
