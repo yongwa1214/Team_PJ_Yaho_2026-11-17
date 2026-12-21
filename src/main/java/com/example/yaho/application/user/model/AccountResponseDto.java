@@ -11,24 +11,18 @@ import lombok.*;
 @NoArgsConstructor
 @AllArgsConstructor
 public class AccountResponseDto {
-    private Long userId;
-    private EnumUserRole role;
     private String name;
     private String email;
     private String phone;
     private Integer point;
-    private Boolean status;
     private EnumLoginType loginType;
 
     public static AccountResponseDto from(Users user){
         return AccountResponseDto.builder()
-                .userId(user.getUserId())
-                .role(user.getRole())
                 .name(user.getName())
                 .email(user.getEmail())
                 .phone(user.getPhone())
                 .point(user.getPoint())
-                .status(user.getStatus())
                 .loginType(user.getLoginType())
                 .build();
     }

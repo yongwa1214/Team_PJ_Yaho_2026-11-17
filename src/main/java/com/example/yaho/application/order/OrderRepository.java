@@ -1,5 +1,6 @@
 package com.example.yaho.application.order;
 
+import com.example.yaho.configuration.enumCode.model.pay.EnumPaymentStatus;
 import com.example.yaho.entity.order.Order;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -21,6 +22,11 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     // 본인 주문만 조회한다. 남의 주문이면 비어 있다.
     @Query("SELECT o FROM Order o JOIN FETCH o.store WHERE o.orderId = :orderId AND o.user.userId = :userId")
     Optional<Order> findByOrderIdAndUserId(@Param("orderId") Long orderId, @Param("userId") Long userId);
+
+    // 해당 상태의 결제가 있는지 확인한다. 결제 전 주문은 사장에게 알린 적이 없어 취소 알림 대상에서 뺀다.
+    @Query("SELECT COUNT(p) > 0 FROM Payment p WHERE p.order.orderId = :orderId AND p.paymentStatus = :status")
+    boolean existsPaymentByOrderIdAndStatus(@Param("orderId") Long orderId
+                                          , @Param("status") EnumPaymentStatus status);
 
     // 상태 변경용 조회. 동시에 들어온 요청이 같은 상태를 보고 바꾸지 않도록 행을 잠근다.
     @Lock(LockModeType.PESSIMISTIC_WRITE)

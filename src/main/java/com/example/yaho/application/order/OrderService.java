@@ -11,11 +11,15 @@ import com.example.yaho.application.order.model.OrderPatchReq;
 import com.example.yaho.application.order.model.OrderPatchRes;
 import com.example.yaho.application.order.model.OrderPostReq;
 import com.example.yaho.application.order.model.OrderPostRes;
+import com.example.yaho.application.sse.model.SseNotificationDto;
+import com.example.yaho.application.sse.model.SseOrderEvent;
 import com.example.yaho.application.user.UserRepository;
 import com.example.yaho.configuration.constants.ConstComment;
 import com.example.yaho.configuration.enumCode.model.menu.EnumMenuStatus;
 import com.example.yaho.configuration.enumCode.model.order.EnumFulfillmentType;
 import com.example.yaho.configuration.enumCode.model.order.EnumOrderStatus;
+import com.example.yaho.configuration.enumCode.model.pay.EnumPaymentStatus;
+import com.example.yaho.configuration.enumCode.model.sse.SseEventType;
 import com.example.yaho.configuration.enumCode.model.user.EnumUserRole;
 import com.example.yaho.configuration.exception.BusinessException;
 import com.example.yaho.configuration.exception.ErrorCode;
@@ -31,6 +35,7 @@ import com.example.yaho.entity.order.OrderOption;
 import com.example.yaho.entity.store.Store;
 import com.example.yaho.entity.user.Users;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -54,6 +59,7 @@ public class OrderService {
     private final MenuRepository menuRepository;
     private final UserRepository userRepository;
     private final ConstComment constComment;
+    private final ApplicationEventPublisher eventPublisher;
 
     // 로그인 사용자의 장바구니로 주문을 생성한다. 금액은 DB의 현재 가격으로 서버에서 계산한다.
     // 결제 완료 전이므로 장바구니와 사용자 포인트는 건드리지 않는다.
@@ -315,7 +321,13 @@ public class OrderService {
                 .filter(found -> found.getUser().getUserId().equals(jwtUserDetails.getUserId()))
                 .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
 
-        return changeOrderStatus(order, EnumOrderStatus.CANCELED);
+        OrderPatchRes res = changeOrderStatus(order, EnumOrderStatus.CANCELED);
+
+        // 결제 전 주문은 사장이 신규 주문 알림을 받은 적이 없으므로 결제가 완료된 주문만 알린다.
+        if (orderRepository.existsPaymentByOrderIdAndStatus(orderId, EnumPaymentStatus.COMPLETED)) {
+            publishSse(EnumUserRole.OWNER, SseEventType.ORDER_CANCELLED, order);
+        }
+        return res;
     }
 
     // 사장이 자기 가게 주문을 조리중·완료로 바꾼다. 남의 가게 주문은 ORDER_NOT_FOUND로 응답한다.
@@ -334,7 +346,39 @@ public class OrderService {
                 .filter(found -> found.getStore().getUser().getUserId().equals(jwtUserDetails.getUserId()))
                 .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
 
-        return changeOrderStatus(order, req.getOrderStatus());
+        OrderPatchRes res = changeOrderStatus(order, req.getOrderStatus());
+
+        // 사장이 바꾼 상태를 유저에게 알린다. 거절과 취소는 같은 ORDER_CANCELLED를 쓴다.
+        SseEventType eventType = switch (order.getOrderStatus()) {
+            case PREPARING -> SseEventType.ORDER_ACCEPTED;
+            case COMPLETED -> SseEventType.ORDER_COMPLETED;
+            case CANCELED -> SseEventType.ORDER_CANCELLED;
+            case PENDING -> null;
+        };
+        if (eventType != null) {
+            publishSse(EnumUserRole.USER, eventType, order);
+        }
+        return res;
+    }
+
+    // SSE로 보낼 주문 요약을 만든다. 호출 시점의 주문 상태를 담으며, 트랜잭션 안에서 호출해야 한다.
+    public SseNotificationDto toSseNotification(Order order) {
+        List<OrderMenu> menus = orderMenuRepository.findAllByOrderIds(List.of(order.getOrderId()));
+        return SseNotificationDto.builder()
+                .storeId(order.getStore().getStoreId())
+                .userId(order.getUser().getUserId())
+                .orderId(order.getOrderId())
+                .orderStatus(order.getOrderStatus())
+                .totalPrice(order.getTotalPrice())
+                .firstMenuName(menus.isEmpty() ? null : menus.get(0).getMenuName())
+                .menuCount(menus.size())
+                .createdAt(order.getCreatedAt())
+                .build();
+    }
+
+    // 커밋 후 전송되도록 이벤트로 발행한다. (SseOrderEventListener가 AFTER_COMMIT에 처리)
+    private void publishSse(EnumUserRole recipientType, SseEventType eventType, Order order) {
+        eventPublisher.publishEvent(new SseOrderEvent(recipientType, eventType, toSseNotification(order)));
     }
 
     private OrderPatchRes changeOrderStatus(Order order, EnumOrderStatus next) {

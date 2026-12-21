@@ -13,12 +13,12 @@ public class ReviewService {
 
     private final ReviewMapper reviewMapper;
 
-    public void softdeleteReview(Long userId, Long reviewId, ReviewReplyRequest request) {
+    public void replyReview(Long userId, Long reviewId, ReviewReplyRequest request) {
         Long storeOwnerId = reviewMapper.findStoreOwnerIdByReviewId(reviewId);
         if (storeOwnerId == null) {
             throw new IllegalArgumentException("해당 리뷰가 존재하지 않습니다.");
         }
-        if (storeOwnerId.equals(userId)) {
+        if (!storeOwnerId.equals(userId)) {
             throw new IllegalArgumentException("해당 가게의 사장님만 답글을 등록하거나 삭제할 수 있습니다.");
         }
 
