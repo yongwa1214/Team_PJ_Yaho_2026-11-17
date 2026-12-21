@@ -85,14 +85,6 @@ public class UserController {
         return ResponseEntity.ok(responseDto);
     }
 
-    @PostMapping("/login-detail")
-    public ResponseEntity<AccountResponseDto> loginDetail(
-            @RequestBody LoginRequestDto requestDto,
-            HttpServletResponse response
-    ) {
-        AccountResponseDto responseDto = userService.loginDetail(requestDto, response);
-        return ResponseEntity.ok(responseDto);
-    }
 
     @GetMapping("/me/mypage")
     public ResponseEntity<?> getMyInfoDetail(@AuthenticationPrincipal JwtUserDetails jwtUserDetails){
@@ -106,10 +98,6 @@ public class UserController {
         return ResponseEntity.ok().build();
     }
 
-//    @GetMapping("/me")
-//    public ResponseEntity<?> getMyInfo(@AuthenticationPrincipal JwtUserDetails userDetails){
-//        return ResponseEntity.ok(userDetails.getUserId());
-//    }
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequestDto requestDto, HttpServletResponse response) {

@@ -17,19 +17,6 @@ import org.springframework.web.bind.annotation.*;
 public class ReviewController {
     private final ReviewService reviewService;
 
-    @PutMapping("/review/{reviewId}/reply")
-    public ResponseEntity<?> softdeleteReview(
-            @AuthenticationPrincipal JwtUserDetails jwtUserDetails,
-            @PathVariable Long reviewId,
-            @RequestBody ReviewReplyRequest request
-    ){
-        if (jwtUserDetails == null){
-            throw new IllegalArgumentException("로그인이 필요한 요청입니다.");
-        }
-
-        reviewService.softdeleteReview(jwtUserDetails.getUserId(), reviewId, request);
-        return ResponseEntity.ok().build();
-    }
 
     @DeleteMapping("/review/{reviewId}")
     public ResponseEntity<?> deleteReview(
@@ -43,6 +30,21 @@ public class ReviewController {
         reviewService.deleteReview(jwtUserDetails.getUserId(),reviewId);
         return ResponseEntity.ok().build();
     }
+
+    @PutMapping("/review/{reviewId}/reply")
+    public ResponseEntity<?> replyReview(
+            @AuthenticationPrincipal JwtUserDetails jwtUserDetails,
+            @PathVariable Long reviewId,
+            @RequestBody ReviewReplyRequest request
+    ){
+        if (jwtUserDetails == null){
+            throw new IllegalArgumentException("로그인이 필요한 요청입니다.");
+        }
+
+        reviewService.replyReview(jwtUserDetails.getUserId(), reviewId, request);
+        return ResponseEntity.ok().build();
+    }
+
 
     @PutMapping("/review/{reviewId}")
     public ResponseEntity<?> updateReview(

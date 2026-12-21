@@ -118,29 +118,7 @@ public class UserService {
 
     // 기존 login(...) 메서드는 그대로 유지
 
-    // 새로 추가: 상세 유저 정보(AccountResponseDto)를 반환하는 로그인 메서드
-    public AccountResponseDto loginDetail(LoginRequestDto requestDto, HttpServletResponse response) {
-        Users user = userRepository.findByEmail(requestDto.getEmail())
-                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 이메일입니다."));
-        JwtUserDetails jwtUserDetails = new JwtUserDetails(user.getUserId(),user.getRole());
 
-        if (Boolean.FALSE.equals(user.getStatus())) {
-            throw new IllegalStateException("비활성화된 계정입니다.");
-        }
-
-        if (!passwordEncoder.matches(requestDto.getPassword(), user.getPassword())) {
-            throw new IllegalArgumentException("비밀번호가 일치하지 않습니다.");
-        }
-
-        String subject = String.valueOf(user.getUserId());
-        String accessToken = jwtProvider.createAccessToken(jwtUserDetails);
-        String refreshToken = jwtProvider.createRefreshToken(jwtUserDetails);
-
-        response.addCookie(jwtProvider.createAccessTokenCookie(accessToken));
-        response.addCookie(jwtProvider.createRefreshTokenCookie(refreshToken));
-
-        return AccountResponseDto.from(user);
-    }
 
     public AccountResponseDto getMyInfo(Long userId){
         Users user = userRepository.findById(userId)
