@@ -1,14 +1,13 @@
 package com.example.yaho.application.sse;
 
+import com.example.yaho.configuration.jwt.JwtUserDetails;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 /*
@@ -32,24 +31,19 @@ public class SseController {
      * */
     @GetMapping(value = "/stores/{storeId}/connect"
             , produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public SseEmitter connectToStore(@PathVariable Long storeId) {
-        //TODO: store 검증 로그인한 유저id가 해당 가게가 맞는지 체크 해야함
-
-        return sseService.subscribeToStore(storeId);
+    public SseEmitter connectToStore(@PathVariable Long storeId
+                                   , @AuthenticationPrincipal JwtUserDetails jwtUserDetails) {
+        return sseService.subscribeToStore(storeId, jwtUserDetails);
     }
 
 
     /*
     고객 쪽에도 주문 접수,처리 상태 알림을 보내기 위해 엔드포인트 생성
+    결제 성공 후 프론트가 호출해 연결한다.
     */
-    // TODO: 로그인 검증 @AuthenticationPrincipal
     @GetMapping(value = "/users/connect"
             , produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public SseEmitter connectToUser() {
-//        if (userDetails == null) {
-//            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
-//        }
-        //TODO: 유저 아이디 던져주기
-        return sseService.subscribeToUser(1L);
+    public SseEmitter connectToUser(@AuthenticationPrincipal JwtUserDetails jwtUserDetails) {
+        return sseService.subscribeToUser(jwtUserDetails);
     }
 }

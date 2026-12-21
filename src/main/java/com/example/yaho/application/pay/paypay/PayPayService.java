@@ -2,6 +2,7 @@ package com.example.yaho.application.pay.paypay;
 
 import com.example.yaho.application.cart.CartRepository;
 import com.example.yaho.application.order.OrderRepository;
+import com.example.yaho.application.order.OrderService;
 import com.example.yaho.application.pay.paypay.model.CreateCodeReq;
 import com.example.yaho.application.pay.paypay.model.CreateCodeRes;
 import com.example.yaho.application.pay.paypay.model.GetPaymentRes;
@@ -9,7 +10,10 @@ import com.example.yaho.application.pay.paypay.model.MoneyAmount;
 import com.example.yaho.application.pay.paypay.model.PayPayGetRes;
 import com.example.yaho.application.pay.paypay.model.PayPayPostReq;
 import com.example.yaho.application.pay.paypay.model.PayPayPostRes;
+import com.example.yaho.application.sse.SseService;
+import com.example.yaho.application.sse.model.SseNotificationDto;
 import com.example.yaho.configuration.constants.ConstPayPay;
+import com.example.yaho.configuration.enumCode.model.sse.SseEventType;
 import com.example.yaho.configuration.enumCode.model.order.EnumOrderStatus;
 import com.example.yaho.configuration.enumCode.model.pay.EnumPaymentStatus;
 import com.example.yaho.configuration.enumCode.model.user.EnumUserRole;
@@ -26,6 +30,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 
 @Slf4j
 @Service
@@ -42,6 +47,8 @@ public class PayPayService {
     private final CartRepository cartRepository;
     private final PaymentRepository paymentRepository;
     private final TransactionTemplate transactionTemplate;
+    private final SseService sseService;
+    private final OrderService orderService;
 
     // 주문의 PayPay 결제 코드를 만들고 결제대기 상태의 Payment를 저장한다.
     // PayPay 외부 호출 동안 DB 커넥션을 잡지 않도록 @Transactional을 쓰지 않는다. (저장은 repository 단위로 커밋된다)
@@ -183,6 +190,8 @@ public class PayPayService {
     // 결제 완료 처리와 포인트 차감을 한 트랜잭션으로 묶는다.
     // 폴링이 겹쳐도 포인트가 두 번 빠지지 않도록 주문 행을 잠그고, 주문의 첫 결제 완료일 때만 차감한다.
     private void completePayment(Payment payment, String tid) {
+        // 주문의 첫 결제 완료일 때만 커밋 후 사장에게 보낼 알림 데이터를 담는다.
+        AtomicReference<SseNotificationDto> notification = new AtomicReference<>();
         transactionTemplate.executeWithoutResult(status -> {
             Order order = orderRepository.findByIdForUpdate(payment.getOrder().getOrderId())
                     .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
@@ -208,9 +217,28 @@ public class PayPayService {
                 }
                 paymentRepository.usePoint(userId, pointAmount);
             }
+
+            if (firstCompletion) {
+                notification.set(orderService.toSseNotification(order));
+            }
         });
         // 응답에 쓰이는 메모리상의 결제 상태도 맞춘다.
         payment.complete(tid);
+
+        // 트랜잭션이 커밋된 뒤에 사장에게 새 주문을 알린다.
+        if (notification.get() != null) {
+            notifyNewOrder(notification.get());
+        }
+    }
+
+    // 알림 실패가 이미 완료된 결제 처리에 영향을 주지 않도록 예외는 로그만 남긴다.
+    private void notifyNewOrder(SseNotificationDto notification) {
+        try {
+            sseService.sendNotification(EnumUserRole.OWNER, SseEventType.NEW_ORDER, notification);
+        } catch (Exception e) {
+            log.error("신규 주문 SSE 알림 전송 실패 orderId={}, storeId={}"
+                    , notification.getOrderId(), notification.getStoreId(), e);
+        }
     }
 
     private void syncPayment(Payment payment) {

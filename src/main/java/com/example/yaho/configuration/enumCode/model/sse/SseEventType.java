@@ -6,6 +6,7 @@ public enum SseEventType {
     HEARTBEAT,
     NEW_ORDER,
     ORDER_ACCEPTED,
+    ORDER_COMPLETED,
     ORDER_REJECTED,
     ORDER_CANCELLED
 }
