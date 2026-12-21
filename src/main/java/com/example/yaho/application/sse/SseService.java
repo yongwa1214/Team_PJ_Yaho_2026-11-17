@@ -1,8 +1,13 @@
 package com.example.yaho.application.sse;
 
 import com.example.yaho.application.sse.model.SseNotificationDto;
+import com.example.yaho.application.store.StoreRepository;
 import com.example.yaho.configuration.enumCode.model.sse.SseEventType;
 import com.example.yaho.configuration.enumCode.model.user.EnumUserRole;
+import com.example.yaho.configuration.exception.BusinessException;
+import com.example.yaho.configuration.exception.ErrorCode;
+import com.example.yaho.configuration.jwt.JwtUserDetails;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -24,7 +29,10 @@ import java.util.concurrent.CopyOnWriteArrayList;
  */
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class SseService {
+
+    private final StoreRepository storeRepository;
 
     // 타임아웃 및 스케츌러 타임 설정
     private static final long NO_TIMEOUT = 0L; // 타임아웃 설정 x
@@ -36,12 +44,27 @@ public class SseService {
     private final Map<Long, CopyOnWriteArrayList<SseEmitter>> emittersByUser = new ConcurrentHashMap<>();
 
     // 연결 진입처리
-    public SseEmitter subscribeToStore(Long storeId) {
+    // 사장 로그인 후 가게 알림 연결. 로그인과 사장 권한은 여기서 직접 확인한다.
+    public SseEmitter subscribeToStore(Long storeId, JwtUserDetails jwtUserDetails) {
+        if (jwtUserDetails == null) {
+            throw new BusinessException(ErrorCode.LOGIN_REQUIRED);
+        }
+        if (!EnumUserRole.OWNER.equals(jwtUserDetails.getRole())) {
+            throw new BusinessException(ErrorCode.ACCESS_DENIED);
+        }
+        // 남의 가게는 존재 여부를 숨기려고 STORE_NOT_FOUND로 응답한다.
+        if (!storeRepository.existsByStoreIdAndUser_UserId(storeId, jwtUserDetails.getUserId())) {
+            throw new BusinessException(ErrorCode.STORE_NOT_FOUND);
+        }
         return subscribe(EnumUserRole.OWNER, storeId);
     }
 
-    public SseEmitter subscribeToUser(Long userId) {
-        return subscribe(EnumUserRole.USER, userId);
+    // 결제 완료 후 유저 알림 연결. 구독 대상은 토큰의 로그인 사용자다.
+    public SseEmitter subscribeToUser(JwtUserDetails jwtUserDetails) {
+        if (jwtUserDetails == null) {
+            throw new BusinessException(ErrorCode.LOGIN_REQUIRED);
+        }
+        return subscribe(EnumUserRole.USER, jwtUserDetails.getUserId());
     }
 
     // 프론트 -> 백으로 연결 요청 시 실행되는 메소드
@@ -110,6 +133,23 @@ public class SseService {
                 removeEmitter(recipientType, recipientId, emitter);
                 emitter.completeWithError(exception);
             }
+        }
+    }
+
+    /**
+     * 대상의 모든 활성 연결을 서버에서 종료한다.
+     * 마지막 이벤트(조리 완료 등)를 보낸 직후에 호출한다.
+     */
+    public void disconnect(EnumUserRole recipientType, Long recipientId) {
+        CopyOnWriteArrayList<SseEmitter> emitters = getEmitters(recipientType).get(recipientId);
+        if (emitters == null) {
+            return;
+        }
+
+        for (SseEmitter emitter : emitters) {
+            // complete()는 onCompletion 콜백을 호출하지만, 콜백 시점에 상관없이 목록에서 먼저 제거해 둔다.
+            removeEmitter(recipientType, recipientId, emitter);
+            emitter.complete();
         }
     }
 
