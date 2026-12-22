@@ -56,7 +56,7 @@ public class WebSecurityConfiguration {
 
                 //인증인가 처리
                 .authorizeHttpRequests(req -> req
-                        .requestMatchers("/api/v1/yaho/users/me").authenticated()
+                        .requestMatchers("/api/v1/yaho/users/me/**").authenticated()
                         .requestMatchers("/api/v1/yaho/sse/users/connect").authenticated()
                         .anyRequest().permitAll()
                 )

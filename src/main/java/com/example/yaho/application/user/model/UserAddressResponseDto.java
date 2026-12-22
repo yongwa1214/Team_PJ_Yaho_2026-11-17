@@ -1,6 +1,7 @@
 package com.example.yaho.application.user.model;
 
 import com.example.yaho.entity.user.UserAddress;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -17,7 +18,8 @@ public class UserAddressResponseDto {
     private String postcode;
     private String address;
     private String addressDetail;
-    private boolean isDefault;
+    @JsonProperty("isDefault")
+    private boolean defaultAddress;
     private LocalDateTime usedAt;
 
     public static UserAddressResponseDto from(UserAddress entity) {

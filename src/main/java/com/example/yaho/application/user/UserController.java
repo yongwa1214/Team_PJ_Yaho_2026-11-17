@@ -8,9 +8,12 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/users")
@@ -61,6 +64,37 @@ public class UserController {
 
         userService.updateMyPage(jwtUserDetails.getUserId(), requestDto);
         return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/me/addresses")
+    public ResponseEntity<Void> addAddress(
+            @AuthenticationPrincipal JwtUserDetails jwtUserDetails,
+            @Valid @RequestBody UserAddressRequestDto requestDto) {
+        userService.addAddress(jwtUserDetails.getUserId(), requestDto);
+        return ResponseEntity.status(HttpStatus.CREATED).build();
+    }
+
+    @GetMapping("/me/addresses")
+    public ResponseEntity<List<UserAddressResponseDto>> getAddresses(
+            @AuthenticationPrincipal JwtUserDetails jwtUserDetails) {
+        return ResponseEntity.ok(userService.getAddresses(jwtUserDetails.getUserId()));
+    }
+
+    @PutMapping("/me/addresses/{addressId}")
+    public ResponseEntity<Void> updateAddress(
+            @AuthenticationPrincipal JwtUserDetails jwtUserDetails,
+            @PathVariable Long addressId,
+            @Valid @RequestBody UserAddressRequestDto requestDto) {
+        userService.updateAddress(jwtUserDetails.getUserId(), addressId, requestDto);
+        return ResponseEntity.ok().build();
+    }
+
+    @DeleteMapping("/me/addresses/{addressId}")
+    public ResponseEntity<Void> deleteAddress(
+            @AuthenticationPrincipal JwtUserDetails jwtUserDetails,
+            @PathVariable Long addressId) {
+        userService.deleteAddress(jwtUserDetails.getUserId(), addressId);
+        return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/logout")
