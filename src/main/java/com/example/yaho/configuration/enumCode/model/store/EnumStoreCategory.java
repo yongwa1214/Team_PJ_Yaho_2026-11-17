@@ -13,7 +13,17 @@ import java.util.Arrays;
 @RequiredArgsConstructor
 public enum EnumStoreCategory implements EnumMapperType {
 
-    SUSHI("01","스시");
+    JAPAN_FOOD("01","일식")
+    ,KOREA_FOOD("02","한식")
+    ,CHINA_FOOD("03","중식")
+    ,INDIA_FOOD("04","인도식")
+    ,MEXICO_FOOD("05","멕시코식")
+    ,ITALY_FOOD("06","이탈리아식")
+    ,TAIWAN_FOOD("07","대만식")
+    ,DESERT("08","디저트")
+    ,COFFEE("09","커피")
+    ,FAST_FOOD("10","패스트푸드");
+
 
 
     private final String code;
