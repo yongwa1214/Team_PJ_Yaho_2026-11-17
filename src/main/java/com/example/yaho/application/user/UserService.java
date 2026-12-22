@@ -3,6 +3,7 @@ package com.example.yaho.application.user;
 import com.example.yaho.application.user.model.*;
 import com.example.yaho.configuration.constants.ConstJwt;
 import com.example.yaho.configuration.enumCode.model.user.EnumLoginType;
+import com.example.yaho.configuration.enumCode.model.user.EnumUserMessage;
 import com.example.yaho.entity.user.Users;
 import com.example.yaho.configuration.jwt.JwtProvider;
 import com.example.yaho.configuration.jwt.JwtUserDetails;
@@ -15,6 +16,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -51,24 +53,67 @@ public class UserService {
         Users user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
 
+        if (userMapper.existsByPhoneAndUserIdNot(requestDto.getPhone(), userId) > 0) {
+            throw new IllegalArgumentException(EnumUserMessage.PHONE_ALREADY_IN_USE.getValue());
+        }
+
+        user.setName(requestDto.getName());
         user.setPhone(requestDto.getPhone());
         userRepository.save(user);
+    }
 
-        userMapper.resetDefaultAddress(userId);
+    @Transactional
+    public void addAddress(Long userId, UserAddressRequestDto requestDto) {
+        if (requestDto.isDefault()) {
+            userMapper.resetDefaultAddress(userId);
+        }
         userMapper.insertUserAddress(new InsertUserAddressRequestDto(
                 userId,
-                requestDto.getHomePostcode(),
-                requestDto.getHomeAddress(),
-                requestDto.getHomeAddressDetail(),
-                true
+                requestDto.getPostcode(),
+                requestDto.getAddress(),
+                requestDto.getAddressDetail(),
+                requestDto.isDefault()
         ));
-        userMapper.insertUserAddress(new InsertUserAddressRequestDto(
+    }
+
+    public List<UserAddressResponseDto> getAddresses(Long userId) {
+        return userMapper.findUserAddressesByUserId(userId);
+    }
+
+    @Transactional
+    public void updateAddress(Long userId, Long addressId, UserAddressRequestDto requestDto) {
+        requireOwnedAddress(userId, addressId);
+        if (requestDto.isDefault()) {
+            userMapper.resetDefaultAddress(userId);
+        }
+        userMapper.updateUserAddress(
+                addressId,
                 userId,
-                requestDto.getDeliveryPostcode(),
-                requestDto.getDeliveryAddress(),
-                requestDto.getDeliveryAddressDetail(),
-                false
-        ));
+                requestDto.getPostcode(),
+                requestDto.getAddress(),
+                requestDto.getAddressDetail(),
+                requestDto.isDefault()
+        );
+    }
+
+    @Transactional
+    public void deleteAddress(Long userId, Long addressId) {
+        UserAddressResponseDto address = requireOwnedAddress(userId, addressId);
+        userMapper.deleteUserAddress(addressId, userId);
+        if (address.isDefaultAddress()) {
+            Long mostRecentlyUsedAddressId = userMapper.findMostRecentlyUsedAddressId(userId);
+            if (mostRecentlyUsedAddressId != null) {
+                userMapper.setDefaultAddress(mostRecentlyUsedAddressId, userId);
+            }
+        }
+    }
+
+    private UserAddressResponseDto requireOwnedAddress(Long userId, Long addressId) {
+        UserAddressResponseDto address = userMapper.findUserAddress(addressId, userId);
+        if (address == null) {
+            throw new IllegalArgumentException("해당 주소가 존재하지 않습니다.");
+        }
+        return address;
     }
 
     public void logout(HttpServletResponse response){
