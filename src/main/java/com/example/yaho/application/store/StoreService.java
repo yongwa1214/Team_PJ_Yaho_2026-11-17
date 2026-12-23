@@ -242,6 +242,8 @@ public class StoreService {
                 .storeScore(store.getStoreScore())
                 .minOrderPrice(store.getMinOrderPrice())
                 .deliveryFee(store.getDeliveryFee())
+                .isOpen(store.isOpen())
+                .isPickup(store.isPickup())
                 .build();
     }
 
