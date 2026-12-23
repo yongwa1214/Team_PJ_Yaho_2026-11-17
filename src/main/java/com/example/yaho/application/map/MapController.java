@@ -1,6 +1,7 @@
 package com.example.yaho.application.map;
 
 import com.example.yaho.application.map.model.NominatimResponseDto;
+import com.example.yaho.swagger.MapDocs;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -12,7 +13,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/map")
 @RequiredArgsConstructor
-public class MapController {
+public class MapController implements MapDocs {
 
     private final MapService mapService;
 

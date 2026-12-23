@@ -4,6 +4,7 @@ import com.example.yaho.application.pay.paypay.model.PayPayGetRes;
 import com.example.yaho.application.pay.paypay.model.PayPayPostReq;
 import com.example.yaho.application.pay.paypay.model.PayPayPostRes;
 import com.example.yaho.configuration.jwt.JwtUserDetails;
+import com.example.yaho.swagger.PayPayDocs;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -20,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/paypay")
-public class PayPayController {
+public class PayPayController implements PayPayDocs {
 
     private final PayPayService payPayService;
 

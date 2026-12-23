@@ -29,6 +29,7 @@ public class GetStoreResOwner {
     private Integer deliveryFee;
 
     private String storeImage;
+    private String licenseNum;
 
     private Integer favoritesCount;
     private BigDecimal storeScore;

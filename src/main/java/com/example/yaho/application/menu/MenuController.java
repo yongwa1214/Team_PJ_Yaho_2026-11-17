@@ -12,6 +12,7 @@ import com.example.yaho.application.menu.model.option.MenuOptionBatchPostReq;
 import com.example.yaho.application.menu.model.option.MenuOptionPutReq;
 import com.example.yaho.application.menu.model.menu.MenuGetRes;
 import com.example.yaho.configuration.jwt.JwtUserDetails;
+import com.example.yaho.swagger.MenuDocs;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import lombok.RequiredArgsConstructor;
@@ -27,7 +28,7 @@ import java.util.List;
 @RestController
 @RequiredArgsConstructor
 @Validated
-public class MenuController {
+public class MenuController implements MenuDocs {
 
     private final MenuService menuService;
 

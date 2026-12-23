@@ -2,6 +2,7 @@
 package com.example.yaho.application.store;
 
 import com.example.yaho.application.store.model.GetStoreDetailRes;
+import com.example.yaho.application.store.model.GetStoreResOwner;
 import com.example.yaho.application.store.model.GetStoreSalesReq;
 import com.example.yaho.application.store.model.GetStoreSearchReq;
 import com.example.yaho.application.store.model.PatchStoreOpenReq;
@@ -59,10 +60,30 @@ public class StoreService {
         }
     }
 
-    // 가게 정보 조회
-    public Store getStoreInfo(Long userId) {
-        return storeRepository.findByUser_UserId(userId)
+    // 가게 정보 조회. 엔티티를 그대로 반환하면 사장의 계정 정보까지 노출되므로 DTO로 변환한다.
+    public GetStoreResOwner getStoreInfo(Long userId) {
+        Store store = storeRepository.findByUser_UserId(userId)
                 .orElseThrow(() -> new IllegalArgumentException("가게 정보가 없습니다."));
+
+        return GetStoreResOwner.builder()
+                .storeId(store.getStoreId())
+                .storeName(store.getStoreName())
+                .storeDescription(store.getStoreDescription())
+                .event(store.getEvent())
+                .storePhone(store.getStorePhone())
+                .address(store.getAddress())
+                .openHours(store.getOpenHours())
+                .closeHours(store.getCloseHours())
+                .minOrderPrice(store.getMinOrderPrice())
+                .deliveryFee(store.getDeliveryFee())
+                .storeImage(store.getStoreImage())
+                .licenseNum(store.getLicenseNum())
+                .favoritesCount(store.getFavoritesCount())
+                .storeScore(store.getStoreScore())
+                .isOpen(store.isOpen())
+                .isPickup(store.isPickup())
+                .isCheck(store.getIsCheck())
+                .build();
     }
 
     // 가게 정보 수정
