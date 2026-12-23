@@ -133,10 +133,19 @@ public class MenuService {
                         menu.getMenuDescription(),
                         menu.getPrice(),
                         menu.getTaxPrice(),
-                        menu.getMenuImage(),
+                        toMenuImageUrl(menu.getMenuId(), menu.getMenuImage()),
                         menu.getStatus()
                 ))
                 .toList();
+    }
+
+    // DB에는 파일명만 저장되므로 응답할 때 /pic/menu/{menuId}/{파일명} 경로로 조립한다. 이미지가 없으면 null
+    private String toMenuImageUrl(Long menuId, String fileName) {
+        if (fileName == null || fileName.isBlank()) {
+            return null;
+        }
+        String folder = constFile.getMenuPic().replaceAll("^/+|/+$", "");
+        return "/pic/" + folder + "/" + menuId + "/" + fileName;
     }
 
     private MenuOptionGetRes getMenuOptions(Menu menu) {
@@ -172,7 +181,7 @@ public class MenuService {
                 menu.getMenuDescription(),
                 menu.getPrice(),
                 menu.getTaxPrice(),
-                menu.getMenuImage(),
+                toMenuImageUrl(menu.getMenuId(), menu.getMenuImage()),
                 menu.getStatus(),
                 roots
         );
