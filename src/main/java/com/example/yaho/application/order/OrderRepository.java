@@ -1,5 +1,6 @@
 package com.example.yaho.application.order;
 
+import com.example.yaho.configuration.enumCode.model.order.EnumOrderStatus;
 import com.example.yaho.configuration.enumCode.model.pay.EnumPaymentStatus;
 import com.example.yaho.entity.order.Order;
 import org.springframework.data.domain.Page;
@@ -18,6 +19,25 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     @Query(value = "SELECT o FROM Order o JOIN FETCH o.store WHERE o.user.userId = :userId",
             countQuery = "SELECT COUNT(o) FROM Order o WHERE o.user.userId = :userId")
     Page<Order> findPageByUserId(@Param("userId") Long userId, Pageable pageable);
+
+    // 가게의 주문 목록. 결제가 완료된 주문만 조회한다. (결제 전 주문은 사장에게 보이지 않는다)
+    @Query(value = "SELECT o FROM Order o WHERE o.store.storeId = :storeId"
+            + " AND EXISTS (SELECT p FROM Payment p WHERE p.order.orderId = o.orderId AND p.paymentStatus = :paid)",
+            countQuery = "SELECT COUNT(o) FROM Order o WHERE o.store.storeId = :storeId"
+            + " AND EXISTS (SELECT p FROM Payment p WHERE p.order.orderId = o.orderId AND p.paymentStatus = :paid)")
+    Page<Order> findPageByStoreId(@Param("storeId") Long storeId
+                                , @Param("paid") EnumPaymentStatus paid
+                                , Pageable pageable);
+
+    // 가게의 주문 목록을 주문 상태로 걸러 조회한다. 결제가 완료된 주문만 조회한다.
+    @Query(value = "SELECT o FROM Order o WHERE o.store.storeId = :storeId AND o.orderStatus = :orderStatus"
+            + " AND EXISTS (SELECT p FROM Payment p WHERE p.order.orderId = o.orderId AND p.paymentStatus = :paid)",
+            countQuery = "SELECT COUNT(o) FROM Order o WHERE o.store.storeId = :storeId AND o.orderStatus = :orderStatus"
+            + " AND EXISTS (SELECT p FROM Payment p WHERE p.order.orderId = o.orderId AND p.paymentStatus = :paid)")
+    Page<Order> findPageByStoreIdAndOrderStatus(@Param("storeId") Long storeId
+                                              , @Param("orderStatus") EnumOrderStatus orderStatus
+                                              , @Param("paid") EnumPaymentStatus paid
+                                              , Pageable pageable);
 
     // 본인 주문만 조회한다. 남의 주문이면 비어 있다.
     @Query("SELECT o FROM Order o JOIN FETCH o.store WHERE o.orderId = :orderId AND o.user.userId = :userId")
