@@ -8,6 +8,7 @@ import com.example.yaho.application.store.model.PostStoreEventReq;
 import com.example.yaho.application.store.model.PatchStoreOpenReq;
 import com.example.yaho.configuration.enumCode.model.user.EnumUserRole;
 import com.example.yaho.configuration.jwt.JwtUserDetails;
+import com.example.yaho.swagger.StoreDocs;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -18,7 +19,7 @@ import org.springframework.web.multipart.MultipartFile;
 @RestController
 @RequestMapping("/store")
 @RequiredArgsConstructor
-public class StoreController {
+public class StoreController implements StoreDocs {
 
     private final StoreService storeService;
 

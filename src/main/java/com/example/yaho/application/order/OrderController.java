@@ -9,6 +9,7 @@ import com.example.yaho.application.order.model.OrderPostRes;
 import com.example.yaho.application.order.model.OrderStoreGetReq;
 import com.example.yaho.application.order.model.OrderStoreGetRes;
 import com.example.yaho.configuration.jwt.JwtUserDetails;
+import com.example.yaho.swagger.OrderDocs;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -26,7 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/order")
-public class OrderController {
+public class OrderController implements OrderDocs {
 
     private final OrderService orderService;
 

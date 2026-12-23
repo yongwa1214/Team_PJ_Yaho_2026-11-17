@@ -3,6 +3,7 @@ package com.example.yaho.application.user.model;
 import com.example.yaho.configuration.enumCode.model.user.EnumUserRole;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import lombok.Getter;
 import lombok.Setter;
@@ -11,11 +12,7 @@ import lombok.Setter;
 @Setter
 public class SignupRequestDto {
 
-    @NotBlank(message = "역할은 필수입니다.")
-    @Pattern(
-            regexp = "^(유저|사장|USER|OWNER)$",
-            message = "역할은 유저 또는 사장이어야 합니다."
-    )
+    @NotNull(message = "역할은 필수입니다.")
     private EnumUserRole role;
 
     @NotBlank(message = "이름은 필수입니다.")

@@ -38,7 +38,7 @@ public class UserService {
         if (!requestDto.getNewPassword().equals(requestDto.getConfirmNewPassword())){
             throw new IllegalArgumentException("새 비밀번호와 새 비밀번호 확인이 일치하지 않습니다.");
         }
-        if (passwordEncoder.matches(requestDto.getCurrentPassword(), user.getPassword())){
+        if (!passwordEncoder.matches(requestDto.getCurrentPassword(), user.getPassword())){
             throw new IllegalArgumentException("기존 비밀번호가 일치하지 않습니다.");
         }
         if (passwordEncoder.matches(requestDto.getNewPassword(), user.getPassword())){

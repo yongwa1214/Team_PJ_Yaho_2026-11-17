@@ -1,8 +1,11 @@
 package com.example.yaho.application.user;
 
 import com.example.yaho.application.user.model.*;
+import com.example.yaho.configuration.exception.BusinessException;
+import com.example.yaho.configuration.exception.ErrorCode;
 import com.example.yaho.configuration.jwt.JwtProvider;
 import com.example.yaho.configuration.jwt.JwtUserDetails;
+import com.example.yaho.swagger.UserDocs;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -18,7 +21,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/users")
 @RequiredArgsConstructor
-public class UserController {
+public class UserController implements UserDocs {
 
     private final UserService userService;
     private final JwtProvider jwtProvider;
@@ -61,7 +64,9 @@ public class UserController {
     public ResponseEntity<Void> updateMyPage(
             @AuthenticationPrincipal JwtUserDetails jwtUserDetails,
             @Valid @RequestBody UpdateMyPageRequestDto requestDto) {
-
+        if (jwtUserDetails == null) {
+            throw new BusinessException(ErrorCode.LOGIN_REQUIRED);
+        }
         userService.updateMyPage(jwtUserDetails.getUserId(), requestDto);
         return ResponseEntity.ok().build();
     }
@@ -126,8 +131,7 @@ public class UserController {
     }
 
     @PostMapping("/sign-up")
-    @Valid
-    public  ResponseEntity<?> signup(@RequestBody SignupRequestDto requestDto){
+    public ResponseEntity<?> signup(@Valid @RequestBody SignupRequestDto requestDto){
         userService.signup(requestDto);
         return ResponseEntity.ok().build();
     }

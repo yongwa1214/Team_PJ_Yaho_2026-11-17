@@ -1,6 +1,7 @@
 package com.example.yaho.application.review;
 
 import com.example.yaho.application.review.model.*;
+import com.example.yaho.configuration.enumCode.model.order.EnumOrderStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -58,7 +59,7 @@ public class ReviewService {
         if (orderStatus == null) {
             throw new IllegalArgumentException("해당 주문이 존재하지 않거나 본인의 주문이 아닙니다.");
         }
-        if (!"3".equals(orderStatus)) {
+        if (!EnumOrderStatus.COMPLETED.getCode().equals(orderStatus)) {
             throw new IllegalArgumentException("완료(3) 상태인 주문만 리뷰를 작성할 수 있습니다.");
         }
 

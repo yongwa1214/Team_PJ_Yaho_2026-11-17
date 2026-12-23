@@ -3,6 +3,7 @@ package com.example.yaho.application.favorite;
 
 import com.example.yaho.application.favorite.model.FavoriteRequestDto;
 import com.example.yaho.configuration.jwt.JwtUserDetails;
+import com.example.yaho.swagger.FavoriteDocs;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -16,7 +17,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/favorite")
 @RequiredArgsConstructor
-public class FavoriteController {
+public class FavoriteController implements FavoriteDocs {
 
     private final FavoriteService favoriteService;
 
