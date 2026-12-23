@@ -11,6 +11,10 @@ import com.example.yaho.application.order.model.OrderPatchReq;
 import com.example.yaho.application.order.model.OrderPatchRes;
 import com.example.yaho.application.order.model.OrderPostReq;
 import com.example.yaho.application.order.model.OrderPostRes;
+import com.example.yaho.application.order.model.OrderStoreGetReq;
+import com.example.yaho.application.order.model.OrderStoreGetRes;
+import com.example.yaho.application.order.model.OrderStoreListDto;
+import com.example.yaho.application.store.StoreRepository;
 import com.example.yaho.application.sse.model.SseNotificationDto;
 import com.example.yaho.application.sse.model.SseOrderEvent;
 import com.example.yaho.application.user.UserRepository;
@@ -58,6 +62,7 @@ public class OrderService {
     private final CartRepository cartRepository;
     private final MenuRepository menuRepository;
     private final UserRepository userRepository;
+    private final StoreRepository storeRepository;
     private final ConstComment constComment;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -254,6 +259,78 @@ public class OrderService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
 
         return toOrderDetail(order);
+    }
+
+    // 사장이 자기 가게의 주문 목록을 최신순으로 조회한다. 결제가 완료된 주문만 보이며, 주문 상태로 거를 수 있다.
+    // 가게는 요청 값이 아니라 로그인한 사용자(사장 한 명당 가게 하나)로 찾는다. 가게가 없으면 STORE_NOT_FOUND다.
+    @Transactional(readOnly = true)
+    public OrderStoreGetRes getStoreOrders(OrderStoreGetReq req, JwtUserDetails jwtUserDetails) {
+        if (jwtUserDetails == null) {
+            throw new BusinessException(ErrorCode.LOGIN_REQUIRED);
+        }
+        Long storeId = storeRepository.findByUser_UserId(jwtUserDetails.getUserId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.STORE_NOT_FOUND))
+                .getStoreId();
+
+        int pageNo = req.getPage() == null ? constComment.startIndex : req.getPage();
+        if (pageNo < constComment.startIndex) {
+            throw new BusinessException(ErrorCode.INVALID_ORDER_REQUEST);
+        }
+        EnumOrderStatus statusFilter = toOrderStatus(req.getOrderStatus());
+
+        // startIndex가 0이 아니어도 Spring Data의 페이지 번호는 0부터 시작한다.
+        PageRequest pageRequest = PageRequest.of(pageNo - constComment.startIndex, constComment.needForViewCount,
+                Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by(Sort.Direction.DESC, "orderId")));
+        Page<Order> orderPage = statusFilter == null
+                ? orderRepository.findPageByStoreId(storeId, EnumPaymentStatus.COMPLETED, pageRequest)
+                : orderRepository.findPageByStoreIdAndOrderStatus(
+                        storeId, statusFilter, EnumPaymentStatus.COMPLETED, pageRequest);
+
+        // 메뉴 요약은 주문별로 조회하지 않고 한 번에 가져와 묶는다.
+        Map<Long, List<OrderMenu>> menusByOrderId = orderPage.isEmpty() ? Map.of()
+                : orderMenuRepository.findAllByOrderIds(
+                                orderPage.getContent().stream().map(Order::getOrderId).toList())
+                        .stream()
+                        .collect(Collectors.groupingBy(orderMenu -> orderMenu.getOrder().getOrderId()));
+
+        List<OrderStoreListDto> orders = orderPage.getContent().stream()
+                .map(order -> {
+                    List<OrderMenu> menus = menusByOrderId.getOrDefault(order.getOrderId(), List.of());
+                    return OrderStoreListDto.builder()
+                            .orderId(order.getOrderId())
+                            .createdAt(order.getCreatedAt())
+                            .orderStatus(order.getOrderStatus())
+                            .fulfillmentType(order.getFulfillmentType())
+                            .phone(order.getPhone())
+                            .firstMenuName(menus.isEmpty() ? null : menus.get(0).getMenuName())
+                            .menuCount(menus.size())
+                            .totalPrice(order.getTotalPrice())
+                            .paymentAmount(order.getTotalPrice() - order.getPointAmount())
+                            .build();
+                })
+                .toList();
+
+        return OrderStoreGetRes.builder()
+                .orders(orders)
+                .page(pageNo)
+                .size(constComment.needForViewCount)
+                .totalElements(orderPage.getTotalElements())
+                .totalPages(orderPage.getTotalPages())
+                .hasNext(orderPage.hasNext())
+                .build();
+    }
+
+    // 한글 라벨("주문접수" 등)을 주문 상태로 바꾼다. 비어 있으면 전체 조회이므로 null이다.
+    private EnumOrderStatus toOrderStatus(String label) {
+        if (isBlank(label)) {
+            return null;
+        }
+        for (EnumOrderStatus status : EnumOrderStatus.values()) {
+            if (status.getValue().equals(label)) {
+                return status;
+            }
+        }
+        throw new BusinessException(ErrorCode.INVALID_ORDER_REQUEST);
     }
 
     private OrderDetailGetRes toOrderDetail(Order order) {
