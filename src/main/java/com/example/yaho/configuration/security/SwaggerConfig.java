@@ -25,6 +25,12 @@ public class SwaggerConfig {
             - 별도 표시가 없으면 `{"message": "에러 메시지"}` 형식입니다.
             - 값이 null인 필드는 응답에서 제외됩니다.
             - `/users/me/**`와 `/sse/users/connect`는 로그인하지 않으면 401 대신 로그인 페이지로 이동(302)합니다.
+            
+            **로그인 계정**
+            - User: user@example.com
+            - Owner: owner@example.com
+            
+            - 비밀번호는: aaaa1234!
             """;
 
     @Bean
