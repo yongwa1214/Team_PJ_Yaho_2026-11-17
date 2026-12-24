@@ -15,4 +15,5 @@ public class InsertUserAddressRequestDto {
     private String address;
     private String addressDetail;
     private boolean isDefault;
+    private String addressName;
 }

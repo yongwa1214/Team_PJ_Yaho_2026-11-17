@@ -5,7 +5,7 @@ import com.example.yaho.application.review.model.ReviewReplyRequest;
 import com.example.yaho.application.review.model.ReviewUpdateRequest;
 import com.example.yaho.application.review.model.StoreReviewResponse;
 import com.example.yaho.configuration.jwt.JwtUserDetails;
-import com.example.yaho.swagger.ReviewDocs;
+import com.example.yaho.swagger.docs.ReviewDocs;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

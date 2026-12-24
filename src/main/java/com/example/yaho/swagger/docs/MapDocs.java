@@ -1,4 +1,6 @@
-package com.example.yaho.swagger;
+package com.example.yaho.swagger.docs;
+
+import com.example.yaho.swagger.constants.SwaggerTags;
 
 import com.example.yaho.application.map.model.NominatimResponseDto;
 import io.swagger.v3.oas.annotations.Operation;

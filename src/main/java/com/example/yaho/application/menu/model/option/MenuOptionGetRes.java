@@ -12,6 +12,7 @@ public record MenuOptionGetRes(
         Integer taxPrice,
         String menuImage,
         EnumMenuStatus status,
+        boolean hotMenu,
         List<MenuOptionGetParentsRes> options
 ) {
 }

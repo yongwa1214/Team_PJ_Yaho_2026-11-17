@@ -1,4 +1,6 @@
-package com.example.yaho.swagger;
+package com.example.yaho.swagger.config;
+
+import com.example.yaho.swagger.constants.SwaggerTags;
 
 import io.swagger.v3.oas.annotations.Operation;
 import org.springdoc.core.models.GroupedOpenApi;

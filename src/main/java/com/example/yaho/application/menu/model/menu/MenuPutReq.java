@@ -11,6 +11,7 @@ public record MenuPutReq(
         @NotBlank String menuName,
         @NotBlank String menuDescription,
         @NotNull @PositiveOrZero Integer price,
-        EnumMenuStatus status
+        EnumMenuStatus status,
+        Boolean hotMenu
 ) {
 }

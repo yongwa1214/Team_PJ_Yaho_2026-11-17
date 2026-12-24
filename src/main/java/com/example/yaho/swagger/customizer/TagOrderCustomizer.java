@@ -1,4 +1,6 @@
-package com.example.yaho.swagger;
+package com.example.yaho.swagger.customizer;
+
+import com.example.yaho.swagger.constants.SwaggerTags;
 
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.PathItem;

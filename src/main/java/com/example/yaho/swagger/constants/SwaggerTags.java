@@ -1,4 +1,4 @@
-package com.example.yaho.swagger;
+package com.example.yaho.swagger.constants;
 
 // Swagger 태그 이름. "도메인 - 대상" 형식이며, 대상(유저/사장/공통)으로 화면 그룹을 나눈다.
 public final class SwaggerTags {

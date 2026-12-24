@@ -10,6 +10,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
+@Table(uniqueConstraints = @UniqueConstraint(
+        name = "uk_review_order_id",
+        columnNames = "order_id"))
 @Getter
 @Setter
 @Builder

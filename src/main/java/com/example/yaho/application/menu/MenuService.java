@@ -9,7 +9,6 @@ import com.example.yaho.application.menu.model.menu.MenuItemGetRes;
 import com.example.yaho.application.menu.model.option.MenuOptionGetParentsRes;
 import com.example.yaho.application.menu.model.option.MenuOptionChildGetRes;
 import com.example.yaho.application.menu.model.category.MenuCategoryPostReq;
-import com.example.yaho.application.menu.model.category.MenuCategoryGetRes;
 import com.example.yaho.application.menu.model.category.MenuCategoryPatchReq;
 import com.example.yaho.application.menu.model.category.MenuCategoryOrderPatchReq;
 import com.example.yaho.application.menu.model.option.MenuOptionDto;
@@ -75,17 +74,6 @@ public class MenuService {
     }
 
     @Transactional(readOnly = true)
-    public List<MenuCategoryGetRes> getUserStoreCategories(Long storeId) {
-        verifyStoreExists(storeId);
-        return findStoreCategories(storeId).stream()
-                .map(category -> new MenuCategoryGetRes(
-                        category.getMcId(),
-                        category.getCategoryName(),
-                        category.getSortOrder()))
-                .toList();
-    }
-
-    @Transactional(readOnly = true)
     public MenuGetRes getOwnerStoreMenus(Long storeId, JwtUserDetails user) {
         verifyStoreOwner(storeId, user);
         return getStoreMenus(storeId, OWNER_VISIBLE_STATUSES);
@@ -134,7 +122,8 @@ public class MenuService {
                         menu.getPrice(),
                         menu.getTaxPrice(),
                         toMenuImageUrl(menu.getMenuId(), menu.getMenuImage()),
-                        menu.getStatus()
+                        menu.getStatus(),
+                        menu.isHotMenu()
                 ))
                 .toList();
     }
@@ -183,6 +172,7 @@ public class MenuService {
                 menu.getTaxPrice(),
                 toMenuImageUrl(menu.getMenuId(), menu.getMenuImage()),
                 menu.getStatus(),
+                menu.isHotMenu(),
                 roots
         );
     }
@@ -217,6 +207,7 @@ public class MenuService {
                 .price(request.price())
                 .taxPrice(calculateTaxPrice(request.price()))
                 .status(normalizeStatus(request.status()))
+                .hotMenu(Boolean.TRUE.equals(request.hotMenu()))
                 .build());
 
         if (request.options() != null) {
@@ -295,8 +286,11 @@ public class MenuService {
         MenuCategory category = getOwnedCategory(request.mcId(), user);
         EnumMenuStatus status = normalizeStatus(request.status());
 
+        // hotMenu를 보내지 않으면 기존 값을 유지한다.
+        boolean hotMenu = request.hotMenu() == null ? menu.isHotMenu() : request.hotMenu();
+
         menu.update(category, request.menuName(), request.menuDescription(), request.price(),
-                calculateTaxPrice(request.price()), status);
+                calculateTaxPrice(request.price()), status, hotMenu);
         if (EnumMenuStatus.HIDDEN.equals(status)) {
             cartService.deleteCartsByMenuIds(List.of(menu.getMenuId()));
         }

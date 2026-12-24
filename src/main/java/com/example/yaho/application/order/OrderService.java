@@ -430,7 +430,7 @@ public class OrderService {
             case PREPARING -> SseEventType.ORDER_ACCEPTED;
             case COMPLETED -> SseEventType.ORDER_COMPLETED;
             case CANCELED -> SseEventType.ORDER_CANCELLED;
-            case PENDING -> null;
+            case PENDING, DELIVERING -> null;
         };
         if (eventType != null) {
             publishSse(EnumUserRole.USER, eventType, order);

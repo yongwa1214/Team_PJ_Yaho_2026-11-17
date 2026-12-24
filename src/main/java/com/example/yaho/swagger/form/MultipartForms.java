@@ -1,4 +1,4 @@
-package com.example.yaho.swagger;
+package com.example.yaho.swagger.form;
 
 import com.example.yaho.application.menu.model.menu.MenuPostReq;
 import com.example.yaho.application.menu.model.menu.MenuPutReq;
