@@ -6,6 +6,8 @@ import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.ColumnDefault;
 
+import java.time.LocalDateTime;
+
 @Entity
 @Getter
 @Builder
@@ -44,9 +46,15 @@ public class Payment extends CreatedAt {
     @Column(nullable = false, length = 64, unique = true)
     private String merchantPaymentId;
 
+    // 결제 완료를 확인한 시각. 결제 전에는 null
+    private LocalDateTime paidAt;
+
     // 결제 완료 시 PayPay의 실제 거래 ID로 tid를 바꾼다.
     public void complete(String tid) {
         this.paymentStatus = EnumPaymentStatus.COMPLETED;
+        if (this.paidAt == null) {
+            this.paidAt = LocalDateTime.now();
+        }
         if (tid != null && !tid.isBlank()) {
             this.tid = tid;
         }

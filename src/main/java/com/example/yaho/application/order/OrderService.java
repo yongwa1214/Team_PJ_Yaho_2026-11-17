@@ -38,6 +38,7 @@ import com.example.yaho.entity.cart.CartOption;
 import com.example.yaho.entity.menu.Menu;
 import com.example.yaho.entity.menu.MenuOption;
 import com.example.yaho.entity.order.Order;
+import com.example.yaho.entity.order.Payment;
 import com.example.yaho.entity.order.OrderMenu;
 import com.example.yaho.entity.order.OrderOption;
 import com.example.yaho.entity.store.Store;
@@ -109,7 +110,10 @@ public class OrderService {
         }
 
         boolean delivery = EnumFulfillmentType.DELIVERY.equals(req.getFulfillmentType());
-        if (delivery && (isBlank(req.getPostcode()) || isBlank(req.getAddress()))) {
+        if (!delivery && !store.isPickup()) {
+            throw new BusinessException(ErrorCode.PICKUP_NOT_AVAILABLE);
+        }
+        if (delivery &&(isBlank(req.getPostcode()) || isBlank(req.getAddress()))) {
             throw new BusinessException(ErrorCode.INVALID_ORDER_REQUEST);
         }
 
@@ -333,11 +337,18 @@ public class OrderService {
                         .stream()
                         .collect(Collectors.groupingBy(orderMenu -> orderMenu.getOrder().getOrderId()));
 
+        Map<Long, Payment> paidByOrderId = findPaidPayments(
+                orderPage.getContent().stream().map(Order::getOrderId).toList());
+
         List<OrderStoreListDto> orders = orderPage.getContent().stream()
                 .map(order -> {
                     List<OrderMenu> menus = menusByOrderId.getOrDefault(order.getOrderId(), List.of());
+                    Payment paid = paidByOrderId.get(order.getOrderId());
                     return OrderStoreListDto.builder()
                             .orderId(order.getOrderId())
+                            .merchantPaymentId(paid == null ? null : paid.getMerchantPaymentId())
+                            .canceledBy(order.getCanceledBy())
+                            .cancelReason(order.getCancelReason())
                             .createdAt(order.getCreatedAt())
                             .orderStatus(order.getOrderStatus())
                             .fulfillmentType(order.getFulfillmentType())
@@ -372,6 +383,18 @@ public class OrderService {
         } catch (DateTimeParseException e) {
             throw new BusinessException(ErrorCode.INVALID_ORDER_REQUEST);
         }
+    }
+
+    // 주문별로 결제가 된(완료 또는 환불) 건. 결제 전 주문은 담기지 않는다.
+    private Map<Long, Payment> findPaidPayments(List<Long> orderIds) {
+        if (orderIds.isEmpty()) {
+            return Map.of();
+        }
+        return orderRepository.findPayments(orderIds,
+                        List.of(EnumPaymentStatus.COMPLETED, EnumPaymentStatus.REFUNDED))
+                .stream()
+                .collect(Collectors.toMap(payment -> payment.getOrder().getOrderId(), payment -> payment,
+                        (first, second) -> first));
     }
 
     // 취소한 주문의 환불 정보. 취소하지 않은 주문은 null이다.
@@ -430,7 +453,11 @@ public class OrderService {
                 .toList();
 
         Address address = order.getAddress();
+        Payment paid = findPaidPayments(List.of(order.getOrderId())).get(order.getOrderId());
         return OrderDetailGetRes.builder()
+                .storeImage(order.getStore().getStoreImage())
+                .merchantPaymentId(paid == null ? null : paid.getMerchantPaymentId())
+                .paidAt(paid == null ? null : paid.getPaidAt())
                 .orderId(order.getOrderId())
                 .storeId(order.getStore().getStoreId())
                 .storeName(order.getStoreName())
@@ -514,7 +541,8 @@ public class OrderService {
             case PREPARING -> SseEventType.ORDER_ACCEPTED;
             case COMPLETED -> SseEventType.ORDER_COMPLETED;
             case CANCELED -> SseEventType.ORDER_CANCELLED;
-            case PENDING, DELIVERING -> null;
+            case DELIVERING -> SseEventType.ORDER_DELIVERING;
+            case PENDING -> null;
         };
         if (eventType != null) {
             publishSse(EnumUserRole.USER, eventType, order);
@@ -534,6 +562,8 @@ public class OrderService {
                 .firstMenuName(menus.isEmpty() ? null : menus.get(0).getMenuName())
                 .menuCount(menus.size())
                 .createdAt(order.getCreatedAt())
+                .canceledBy(order.getCanceledBy())
+                .cancelReason(order.getCancelReason())
                 .build();
     }
 

@@ -34,7 +34,10 @@ public interface OrderDocs {
               "orderId": 25,
               "storeId": 1,
               "storeName": "야호 라멘",
+              "storeImage": "store.jpg",
               "storePhone": "03-1234-5678",
+              "merchantPaymentId": "3f2b8c1e-9a47-4d2b-8f61-5c0e7a9b1d24",
+              "paidAt": "2026-12-24T12:31:10",
               "refund": null,
               "createdAt": "2026-12-24T12:30:00",
               "orderStatus": "주문접수",
@@ -112,6 +115,7 @@ public interface OrderDocs {
                     본인 주문 하나를 메뉴, 옵션과 함께 조회합니다. 다른 사용자의 주문이면 404로 응답합니다.
                     - `totalPrice` = `menuTotalPrice`(메뉴 합계) + `extraFee`(배달은 배달비, 직접수령은 포장비 200)
                     - `paymentAmount`(실제 결제 금액) = `totalPrice` - `pointAmount`
+                    - `merchantPaymentId`(주문번호)와 `paidAt`(결제일시)는 결제 전이면 null입니다.
                     """)
     @ApiResponse(responseCode = "200", description = "조회 성공", content = @Content(mediaType = APPLICATION_JSON_VALUE,
             schema = @Schema(implementation = OrderDetailGetRes.class),
@@ -169,6 +173,7 @@ public interface OrderDocs {
             ErrorCode.POINT_NOT_ENOUGH,
             ErrorCode.POINT_EXCEEDS_MENU_PRICE,
             ErrorCode.POINT_INVALID_UNIT,
+            ErrorCode.PICKUP_NOT_AVAILABLE,
             ErrorCode.LOGIN_REQUIRED,
             ErrorCode.ACCESS_DENIED,
             ErrorCode.USER_NOT_FOUND
@@ -217,6 +222,9 @@ public interface OrderDocs {
                       "orders": [
                         {
                           "orderId": 25,
+                          "merchantPaymentId": "3f2b8c1e-9a47-4d2b-8f61-5c0e7a9b1d24",
+                          "canceledBy": null,
+                          "cancelReason": null,
                           "createdAt": "2026-12-24T12:30:00",
                           "orderStatus": "주문접수",
                           "fulfillmentType": "배달",
@@ -252,7 +260,7 @@ public interface OrderDocs {
     @Operation(tags = SwaggerTags.ORDER_OWNER, summary = "주문 상태 변경",
             description = """
                     본인 가게 주문의 상태를 바꿉니다. 바뀐 상태는 유저에게 알림으로 전송됩니다.
-                    - 주문접수 → 조리중 → 완료 순서로만 바꿀 수 있습니다.
+                    - 주문접수 → 조리중 → 완료 순서로만 바꿀 수 있습니다. 배달 주문은 조리중 → 배달중 → 완료로도 바꿀 수 있습니다.
                     - 취소(주문 거절)는 주문접수 상태에서만 가능합니다.
                     """,
             requestBody = @RequestBody(required = true, content = @Content(mediaType = APPLICATION_JSON_VALUE,

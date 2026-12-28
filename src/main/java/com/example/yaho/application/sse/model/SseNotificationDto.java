@@ -1,5 +1,6 @@
 package com.example.yaho.application.sse.model;
 
+import com.example.yaho.configuration.enumCode.model.order.EnumCanceledBy;
 import com.example.yaho.configuration.enumCode.model.order.EnumOrderStatus;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -23,4 +24,7 @@ public class SseNotificationDto {
     private String firstMenuName;
     private Integer menuCount;
     private LocalDateTime createdAt;
+    // 취소 알림에만 값이 있다.
+    private EnumCanceledBy canceledBy;
+    private String cancelReason;
 }

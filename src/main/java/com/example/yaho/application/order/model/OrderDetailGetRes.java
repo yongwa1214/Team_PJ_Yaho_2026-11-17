@@ -15,7 +15,12 @@ public class OrderDetailGetRes {
     private Long orderId;
     private Long storeId;
     private String storeName;
+    // 가게 이미지. 없으면 null
+    private String storeImage;
     private String storePhone;
+    // 주문번호와 결제일시. 결제 전 주문은 null
+    private String merchantPaymentId;
+    private LocalDateTime paidAt;
     // 취소하지 않은 주문은 null
     private OrderRefundDto refund;
     private LocalDateTime createdAt;

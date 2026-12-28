@@ -68,7 +68,9 @@ public final class MultipartForms {
                       "postcode": "160-0023",
                       "address": "도쿄도 신주쿠구 니시신주쿠 1-1-1",
                       "addressDetail": "1층",
-                      "licenseNum": "123-45-67890"
+                      "licenseNum": "123-45-67890",
+                      "holidayNotice": "매주 월요일 휴무",
+                      "openDate": "2026-12-01"
                     }""")
             PostStoreReq postStoreReq
     ) {

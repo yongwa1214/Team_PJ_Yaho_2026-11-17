@@ -3,6 +3,7 @@ package com.example.yaho.application.order;
 import com.example.yaho.configuration.enumCode.model.order.EnumOrderStatus;
 import com.example.yaho.configuration.enumCode.model.pay.EnumPaymentStatus;
 import com.example.yaho.entity.order.Order;
+import com.example.yaho.entity.order.Payment;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -14,6 +15,7 @@ import org.springframework.data.repository.query.Param;
 import jakarta.persistence.LockModeType;
 import java.time.LocalDateTime;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 public interface OrderRepository extends JpaRepository<Order, Long> {
@@ -47,6 +49,11 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     @Query("SELECT COALESCE(SUM(p.paymentAmount), 0) FROM Payment p"
             + " WHERE p.order.orderId = :orderId AND p.paymentStatus = :status")
     long sumPaymentAmount(@Param("orderId") Long orderId, @Param("status") EnumPaymentStatus status);
+
+    // 여러 주문의 결제를 한 번에 가져온다.
+    @Query("SELECT p FROM Payment p WHERE p.order.orderId IN :orderIds AND p.paymentStatus IN :statuses")
+    List<Payment> findPayments(@Param("orderIds") Collection<Long> orderIds
+                             , @Param("statuses") Collection<EnumPaymentStatus> statuses);
 
     // 본인 주문만 조회한다. 남의 주문이면 비어 있다.
     @Query("SELECT o FROM Order o JOIN FETCH o.store WHERE o.orderId = :orderId AND o.user.userId = :userId")

@@ -1,5 +1,6 @@
 package com.example.yaho.application.order.model;
 
+import com.example.yaho.configuration.enumCode.model.order.EnumCanceledBy;
 import com.example.yaho.configuration.enumCode.model.order.EnumFulfillmentType;
 import com.example.yaho.configuration.enumCode.model.order.EnumOrderStatus;
 import lombok.Builder;
@@ -12,6 +13,11 @@ import java.time.LocalDateTime;
 @Builder
 public class OrderStoreListDto {
     private Long orderId;
+    // 주문번호
+    private String merchantPaymentId;
+    // 취소하지 않은 주문은 null
+    private EnumCanceledBy canceledBy;
+    private String cancelReason;
     private LocalDateTime createdAt;
     private EnumOrderStatus orderStatus;
     private EnumFulfillmentType fulfillmentType;
