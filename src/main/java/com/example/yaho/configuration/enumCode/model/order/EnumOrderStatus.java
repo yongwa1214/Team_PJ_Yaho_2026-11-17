@@ -11,8 +11,10 @@ import lombok.RequiredArgsConstructor;
 public enum EnumOrderStatus implements EnumMapperType {
     PENDING("01", "주문접수")
     , PREPARING("02", "조리중")
-    , COMPLETED("03", "완료")
-    , CANCELED("04", "취소")
+    , DELIVERING("03", "배달중")
+    , COMPLETED("04", "완료")
+    , CANCELED("05", "취소")
+
     ;
 
     private final String code;

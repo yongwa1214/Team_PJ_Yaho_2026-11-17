@@ -1,6 +1,9 @@
-package com.example.yaho.swagger;
+package com.example.yaho.swagger.docs;
 
-import com.example.yaho.application.menu.model.category.MenuCategoryGetRes;
+import com.example.yaho.swagger.annotation.ApiErrors;
+import com.example.yaho.swagger.form.MultipartForms;
+import com.example.yaho.swagger.constants.SwaggerTags;
+
 import com.example.yaho.application.menu.model.category.MenuCategoryOrderPatchReq;
 import com.example.yaho.application.menu.model.category.MenuCategoryPatchReq;
 import com.example.yaho.application.menu.model.category.MenuCategoryPostReq;
@@ -39,20 +42,6 @@ import static org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE;
 public interface MenuDocs {
 
     // 유저
-    @Operation(tags = SwaggerTags.MENU_USER, summary = "메뉴 카테고리 목록 조회",
-            description = "가게의 메뉴 카테고리를 정렬 순서대로 조회합니다. 로그인 없이 호출할 수 있습니다.")
-    @SecurityRequirements
-    @ApiResponse(responseCode = "200", description = "조회 성공", content = @Content(mediaType = APPLICATION_JSON_VALUE,
-            array = @ArraySchema(schema = @Schema(implementation = MenuCategoryGetRes.class)),
-            examples = @ExampleObject(value = """
-                    [
-                      { "mcId": 1, "categoryName": "라멘", "sortOrder": 0 },
-                      { "mcId": 2, "categoryName": "사이드", "sortOrder": 1 }
-                    ]""")))
-    @ApiErrors(ErrorCode.STORE_NOT_FOUND)
-    ResponseEntity<List<MenuCategoryGetRes>> getUserStoreCategories(
-            @Parameter(description = "가게 ID", example = "1") Long storeId);
-
     @Operation(tags = SwaggerTags.MENU_USER, summary = "가게 메뉴 목록 조회",
             description = """
                     가게 메뉴를 카테고리별로 묶어 조회합니다. 로그인 없이 호출할 수 있습니다.

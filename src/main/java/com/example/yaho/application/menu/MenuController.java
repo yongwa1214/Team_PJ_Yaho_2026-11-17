@@ -4,7 +4,6 @@ import com.example.yaho.application.menu.model.menu.MenuPostReq;
 import com.example.yaho.application.menu.model.menu.MenuPutReq;
 import com.example.yaho.application.menu.model.menu.MenuStatusPatchReq;
 import com.example.yaho.application.menu.model.category.MenuCategoryPostReq;
-import com.example.yaho.application.menu.model.category.MenuCategoryGetRes;
 import com.example.yaho.application.menu.model.category.MenuCategoryPatchReq;
 import com.example.yaho.application.menu.model.category.MenuCategoryOrderPatchReq;
 import com.example.yaho.application.menu.model.option.MenuOptionGetRes;
@@ -12,7 +11,7 @@ import com.example.yaho.application.menu.model.option.MenuOptionBatchPostReq;
 import com.example.yaho.application.menu.model.option.MenuOptionPutReq;
 import com.example.yaho.application.menu.model.menu.MenuGetRes;
 import com.example.yaho.configuration.jwt.JwtUserDetails;
-import com.example.yaho.swagger.MenuDocs;
+import com.example.yaho.swagger.docs.MenuDocs;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import lombok.RequiredArgsConstructor;
@@ -33,12 +32,6 @@ public class MenuController implements MenuDocs {
     private final MenuService menuService;
 
     // GET
-    // 카테고리 조회
-    @GetMapping("/store/{storeId}/categories")
-    public ResponseEntity<List<MenuCategoryGetRes>> getUserStoreCategories(@PathVariable Long storeId) {
-        return ResponseEntity.ok(menuService.getUserStoreCategories(storeId));
-    }
-
     // 유저 메뉴 목록 조회
     @GetMapping("/store/{storeId}/menus")
     public ResponseEntity<MenuGetRes> getUserStoreMenus(@PathVariable Long storeId) {

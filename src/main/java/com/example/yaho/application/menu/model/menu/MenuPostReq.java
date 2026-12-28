@@ -15,6 +15,7 @@ public record MenuPostReq(
         @NotBlank String menuDescription,
         @NotNull @PositiveOrZero Integer price,
         List<@Valid MenuOptionPostReq> options,
-        EnumMenuStatus status
+        EnumMenuStatus status,
+        Boolean hotMenu
 ) {
 }

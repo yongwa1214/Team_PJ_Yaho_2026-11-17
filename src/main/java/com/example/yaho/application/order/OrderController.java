@@ -9,7 +9,7 @@ import com.example.yaho.application.order.model.OrderPostRes;
 import com.example.yaho.application.order.model.OrderStoreGetReq;
 import com.example.yaho.application.order.model.OrderStoreGetRes;
 import com.example.yaho.configuration.jwt.JwtUserDetails;
-import com.example.yaho.swagger.OrderDocs;
+import com.example.yaho.swagger.docs.OrderDocs;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;

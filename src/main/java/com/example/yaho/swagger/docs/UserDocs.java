@@ -1,4 +1,7 @@
-package com.example.yaho.swagger;
+package com.example.yaho.swagger.docs;
+
+import com.example.yaho.swagger.annotation.ApiErrors;
+import com.example.yaho.swagger.constants.SwaggerTags;
 
 import com.example.yaho.application.user.model.AccountResponseDto;
 import com.example.yaho.application.user.model.EmailDuplicationRequestDto;

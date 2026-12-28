@@ -1,4 +1,6 @@
-package com.example.yaho.swagger;
+package com.example.yaho.swagger.customizer;
+
+import com.example.yaho.swagger.annotation.ApiErrors;
 
 import com.example.yaho.configuration.exception.ErrorCode;
 import io.swagger.v3.oas.models.Operation;

@@ -8,7 +8,7 @@ import com.example.yaho.application.store.model.PostStoreEventReq;
 import com.example.yaho.application.store.model.PatchStoreOpenReq;
 import com.example.yaho.configuration.enumCode.model.user.EnumUserRole;
 import com.example.yaho.configuration.jwt.JwtUserDetails;
-import com.example.yaho.swagger.StoreDocs;
+import com.example.yaho.swagger.docs.StoreDocs;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

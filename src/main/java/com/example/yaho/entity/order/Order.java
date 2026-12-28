@@ -60,11 +60,19 @@ public class Order extends CreatedAt {
     @Column(columnDefinition = "TEXT")
     private String storeRequest;
 
-    // EnumOrderStatus.CodeConverter(autoApply)로 code("01"~"04")가 저장된다.
+    // EnumOrderStatus.CodeConverter(autoApply)로 code("01"~"05")가 저장된다.
     // column에 columnDefinition
     @Builder.Default
     @Column(nullable = false, length = 20)
     private EnumOrderStatus orderStatus = EnumOrderStatus.PENDING;
+
+    // 취소한 사람: USER / OWNER. 취소되지 않은 주문은 null이며, 취소 여부는 orderStatus로 판단한다.
+    @Column(length = 10)
+    private String canceledBy;
+
+    // 취소 사유. 취소되지 않은 주문은 null
+    @Column
+    private String cancelReason;
 
     // 사용한 포인트
     @Builder.Default
@@ -77,10 +85,13 @@ public class Order extends CreatedAt {
     private Integer getPoint = 0;
 
     // 주문접수 → 조리중 → 완료 순서로만 진행하며, 취소는 조리 시작 전에만 할 수 있다.
+    // 배달 주문은 조리중 → 배달중 → 완료로도 진행할 수 있다.
     public boolean canChangeStatusTo(EnumOrderStatus next) {
         return switch (orderStatus) {
             case PENDING -> next == EnumOrderStatus.PREPARING || next == EnumOrderStatus.CANCELED;
-            case PREPARING -> next == EnumOrderStatus.COMPLETED;
+            case PREPARING -> next == EnumOrderStatus.COMPLETED
+                    || (next == EnumOrderStatus.DELIVERING && fulfillmentType == EnumFulfillmentType.DELIVERY);
+            case DELIVERING -> next == EnumOrderStatus.COMPLETED;
             case COMPLETED, CANCELED -> false;
         };
     }
