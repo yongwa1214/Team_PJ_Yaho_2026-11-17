@@ -7,6 +7,7 @@ import lombok.Builder;
 import lombok.Getter;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalTime;
 
 @Getter
@@ -27,7 +28,11 @@ public class GetStoreDetailRes {
     private Integer minOrderPrice;
     private Integer deliveryFee;
 
-    // Boolean 래퍼로 선언해야 JSON 키가 isOpen, isPickup으로 나간다. (boolean이면 open, pickup이 됨)
     private Boolean isOpen;
     private Boolean isPickup;
+
+    // 신규 추가 컬럼
+    private String holidayNotice;
+    private LocalDate openDate;
+    private String licenseNum;
 }

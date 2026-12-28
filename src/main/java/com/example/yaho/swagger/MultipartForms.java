@@ -1,3 +1,4 @@
+
 package com.example.yaho.swagger;
 
 import com.example.yaho.application.menu.model.menu.MenuPostReq;
@@ -5,8 +6,8 @@ import com.example.yaho.application.menu.model.menu.MenuPutReq;
 import com.example.yaho.application.store.model.PostStoreReq;
 import io.swagger.v3.oas.annotations.media.Schema;
 
-// 이미지와 JSON을 함께 보내는 API의 요청 형식. Swagger 문서용이며 실제 요청 처리에는 쓰지 않는다.
-// 필드명은 컨트롤러의 @RequestPart 이름과 같아야 한다.
+// 이미지와 JSON을 함께 보내는 API의 요청 형식.
+// Swagger 문서용이며 실제 요청 처리에는 사용하지 않는다.
 public final class MultipartForms {
 
     private MultipartForms() {
@@ -16,7 +17,9 @@ public final class MultipartForms {
     public record MenuCreate(
             @Schema(description = "메뉴 이미지 (선택)", type = "string", format = "binary")
             String img,
-            @Schema(description = "메뉴 정보 (application/json)", requiredMode = Schema.RequiredMode.REQUIRED, example = """
+            @Schema(description = "메뉴 정보 (application/json)",
+                    requiredMode = Schema.RequiredMode.REQUIRED,
+                    example = """
                     {
                       "mcId": 1,
                       "menuName": "돈코츠 라멘",
@@ -40,9 +43,12 @@ public final class MultipartForms {
 
     @Schema(name = "MenuUpdateForm")
     public record MenuUpdate(
-            @Schema(description = "새 메뉴 이미지. 보내지 않으면 기존 이미지를 유지한다.", type = "string", format = "binary")
+            @Schema(description = "새 메뉴 이미지. 보내지 않으면 기존 이미지를 유지한다.",
+                    type = "string", format = "binary")
             String img,
-            @Schema(description = "메뉴 정보 (application/json)", requiredMode = Schema.RequiredMode.REQUIRED, example = """
+            @Schema(description = "메뉴 정보 (application/json)",
+                    requiredMode = Schema.RequiredMode.REQUIRED,
+                    example = """
                     {
                       "menuId": 10,
                       "mcId": 1,
@@ -60,7 +66,10 @@ public final class MultipartForms {
             @Schema(description = "가게 이미지", type = "string", format = "binary",
                     requiredMode = Schema.RequiredMode.REQUIRED)
             String img,
-            @Schema(description = "가게 정보 (application/json)", requiredMode = Schema.RequiredMode.REQUIRED, example = """
+
+            @Schema(description = "가게 정보 (application/json)",
+                    requiredMode = Schema.RequiredMode.REQUIRED,
+                    example = """
                     {
                       "storeName": "야호 라멘",
                       "storeDescription": "진한 돈코츠 라멘 전문점",
@@ -68,7 +77,9 @@ public final class MultipartForms {
                       "postcode": "160-0023",
                       "address": "도쿄도 신주쿠구 니시신주쿠 1-1-1",
                       "addressDetail": "1층",
-                      "licenseNum": "123-45-67890"
+                      "licenseNum": "123-45-67890",
+                      "holidayNotice": "매주 월요일 휴무",
+                      "openDate": "2026-12-01"
                     }""")
             PostStoreReq postStoreReq
     ) {
