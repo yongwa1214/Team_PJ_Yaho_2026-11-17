@@ -40,7 +40,4 @@ public class OrderMenu {
     // 주문 시점의 메뉴 단가. 이후 메뉴 가격이 바뀌어도 주문 내역은 유지된다.
     @Column(nullable = false)
     private Integer price;
-
-    @Column(nullable = false)
-    private Integer taxPrice;
 }

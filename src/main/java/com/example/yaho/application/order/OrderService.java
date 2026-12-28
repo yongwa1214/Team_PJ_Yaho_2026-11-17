@@ -105,20 +105,17 @@ public class OrderService {
             }
 
             int unitPrice = menu.getPrice();
-            int tax = menu.getTaxPrice();
             for (CartOption cartOption : cart.getOptions()) {
                 MenuOption option = cartOption.getMenuOption();
                 if (option.isDeleted() || !EnumMenuStatus.ON_SALE.equals(option.getStatus())) {
                     throw new BusinessException(ErrorCode.ORDER_MENU_UNAVAILABLE);
                 }
                 unitPrice += option.getOptionPrice();
-                tax += option.getTaxPrice();
             }
 
             int menuTotalPrice = unitPrice * cart.getQuantity();
             menuSum += menuTotalPrice;
-            // 세금은 수량·옵션을 반영한 합계로 저장한다.
-            lines.add(new OrderLine(cart, menuTotalPrice, tax * cart.getQuantity()));
+            lines.add(new OrderLine(cart, menuTotalPrice));
         }
 
         if (menuSum < store.getMinOrderPrice()) {
@@ -162,7 +159,6 @@ public class OrderService {
                     .menuAmount(cart.getQuantity())
                     .menuTotalPrice(line.menuTotalPrice())
                     .price(cart.getMenu().getPrice())
-                    .taxPrice(line.taxPrice())
                     .build());
             orderOptionRepository.saveAll(cart.getOptions().stream()
                     .map(cartOption -> OrderOption.builder()
@@ -475,6 +471,6 @@ public class OrderService {
     }
 
     // 검증과 계산을 마친 장바구니 항목 (컨트롤러 밖 중간 과정 객체)
-    private record OrderLine(Cart cart, int menuTotalPrice, int taxPrice) {
+    private record OrderLine(Cart cart, int menuTotalPrice) {
     }
 }

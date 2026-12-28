@@ -94,7 +94,6 @@ public class PayPayService {
                 .order(order)
                 .paymentAmount(paymentAmount)
                 .totalPrice(order.getTotalPrice())
-                .taxPrice(paymentRepository.sumTaxPrice(orderId).intValue())
                 .tid(res.data().codeId())
                 .merchantPaymentId(merchantPaymentId)
                 .build());

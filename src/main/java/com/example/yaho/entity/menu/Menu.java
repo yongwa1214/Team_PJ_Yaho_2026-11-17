@@ -45,9 +45,6 @@ public class Menu {
     @ColumnDefault("'on_sale'")
     private EnumMenuStatus status = EnumMenuStatus.ON_SALE;
 
-    @Column(nullable = false)
-    private Integer taxPrice;
-
     // 인기메뉴 여부. 기존 행에도 컬럼이 추가되도록 DB 기본값을 둔다.
     @Builder.Default
     @Column(nullable = false)
@@ -55,13 +52,12 @@ public class Menu {
     private boolean hotMenu = false;
 
     public void update(MenuCategory menuCategory, String menuName, String menuDescription,
-                       Integer price, Integer taxPrice, EnumMenuStatus status, boolean hotMenu) {
+                       Integer price, EnumMenuStatus status, boolean hotMenu) {
         this.hotMenu = hotMenu;
         this.menuCategory = menuCategory;
         this.menuName = menuName;
         this.menuDescription = menuDescription;
         this.price = price;
-        this.taxPrice = taxPrice;
         this.status = status;
     }
 

@@ -7,7 +7,6 @@ public record MenuItemGetRes(
         String menuName,
         String menuDescription,
         Integer price,
-        Integer taxPrice,
         String menuImage,
         EnumMenuStatus status,
         boolean hotMenu

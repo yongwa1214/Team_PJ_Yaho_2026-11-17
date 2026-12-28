@@ -1,5 +1,6 @@
 package com.example.yaho.entity.order;
 
+import com.example.yaho.configuration.enumCode.model.order.EnumCanceledBy;
 import com.example.yaho.configuration.enumCode.model.order.EnumFulfillmentType;
 import com.example.yaho.configuration.enumCode.model.order.EnumOrderStatus;
 import com.example.yaho.entity.Address;
@@ -9,6 +10,8 @@ import com.example.yaho.entity.user.Users;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.ColumnDefault;
+
+import java.time.LocalDateTime;
 
 @Entity
 // order는 SQL 예약어라 따옴표로 감싸야 한다.
@@ -60,19 +63,38 @@ public class Order extends CreatedAt {
     @Column(columnDefinition = "TEXT")
     private String storeRequest;
 
+    // 배달 기사 요청사항
+    @Column(length = 255)
+    private String riderRequest;
+
+    // 수령 희망 시각. null이면 바로 수령
+    private LocalDateTime pickupTime;
+
     // EnumOrderStatus.CodeConverter(autoApply)로 code("01"~"05")가 저장된다.
     // column에 columnDefinition
     @Builder.Default
     @Column(nullable = false, length = 20)
     private EnumOrderStatus orderStatus = EnumOrderStatus.PENDING;
 
-    // 취소한 사람: USER / OWNER. 취소되지 않은 주문은 null이며, 취소 여부는 orderStatus로 판단한다.
+    // 취소한 사람. 취소되지 않은 주문은 null이며, 취소 여부는 orderStatus로 판단한다.
     @Column(length = 10)
-    private String canceledBy;
+    private EnumCanceledBy canceledBy;
 
     // 취소 사유. 취소되지 않은 주문은 null
-    @Column
+    @Column(length = 100)
     private String cancelReason;
+
+    // 조리를 시작(주문 수락)한 시각
+    private LocalDateTime acceptedAt;
+
+    // 완료 예상 시각
+    private LocalDateTime estimatedAt;
+
+    // 완료한 시각
+    private LocalDateTime completedAt;
+
+    // 취소한 시각
+    private LocalDateTime canceledAt;
 
     // 사용한 포인트
     @Builder.Default
@@ -98,5 +120,11 @@ public class Order extends CreatedAt {
 
     public void changeStatus(EnumOrderStatus next) {
         this.orderStatus = next;
+        switch (next) {
+            case PREPARING -> this.acceptedAt = LocalDateTime.now();
+            case COMPLETED -> this.completedAt = LocalDateTime.now();
+            case CANCELED -> this.canceledAt = LocalDateTime.now();
+            case PENDING, DELIVERING -> { }
+        }
     }
 }

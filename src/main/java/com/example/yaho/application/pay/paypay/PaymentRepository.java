@@ -23,7 +23,4 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     @Query("SELECT COALESCE(u.point, 0) FROM Users u WHERE u.userId = :userId")
     int findPointByUserId(@Param("userId") Long userId);
 
-    // 주문 메뉴의 세금 합계. 엔티티를 불러오지 않고 DB에서 합산한다.
-    @Query("SELECT COALESCE(SUM(om.taxPrice), 0) FROM OrderMenu om WHERE om.order.orderId = :orderId")
-    Long sumTaxPrice(@Param("orderId") Long orderId);
 }

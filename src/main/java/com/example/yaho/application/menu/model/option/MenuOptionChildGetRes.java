@@ -4,7 +4,6 @@ public record MenuOptionChildGetRes(
         Long moId,
         String optionName,
         Integer optionPrice,
-        Integer taxPrice,
         Boolean isRequired
 ) {
 }

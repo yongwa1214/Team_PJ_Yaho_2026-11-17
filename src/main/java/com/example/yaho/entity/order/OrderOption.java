@@ -22,6 +22,10 @@ public class OrderOption {
     @Column(nullable = false)
     private Long moId;
 
+    // 주문 시점의 옵션 그룹명. ('맵기: 보통'의 '맵기') 기존 데이터는 null이다.
+    @Column(length = 100)
+    private String optionGroupName;
+
     // 주문 시점의 옵션명. 이후 옵션이 바뀌거나 삭제되어도 주문 내역은 유지된다.
     @Column(nullable = false, length = 100)
     private String optionName;

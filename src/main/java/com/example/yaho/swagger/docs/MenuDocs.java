@@ -65,7 +65,6 @@ public interface MenuDocs {
                               "menuName": "돈코츠 라멘",
                               "menuDescription": "12시간 우려낸 진한 돼지 뼈 육수",
                               "price": 980,
-                              "taxPrice": 98,
                               "menuImage": "/pic/menu/10/ramen.jpg",
                               "status": "판매중"
                             }
@@ -88,7 +87,6 @@ public interface MenuDocs {
                       "menuName": "돈코츠 라멘",
                       "menuDescription": "12시간 우려낸 진한 돼지 뼈 육수",
                       "price": 980,
-                      "taxPrice": 98,
                       "menuImage": "/pic/menu/10/ramen.jpg",
                       "status": "판매중",
                       "options": [
@@ -96,14 +94,12 @@ public interface MenuDocs {
                           "moId": 100,
                           "optionName": "토핑 추가",
                           "optionPrice": 0,
-                          "taxPrice": 0,
                           "isRequired": false,
                           "children": [
                             {
                               "moId": 101,
                               "optionName": "차슈 추가",
                               "optionPrice": 200,
-                              "taxPrice": 20,
                               "isRequired": false
                             }
                           ]
@@ -132,7 +128,6 @@ public interface MenuDocs {
                               "menuName": "돈코츠 라멘",
                               "menuDescription": "12시간 우려낸 진한 돼지 뼈 육수",
                               "price": 980,
-                              "taxPrice": 98,
                               "menuImage": "/pic/menu/10/ramen.jpg",
                               "status": "판매중"
                             }
@@ -145,7 +140,6 @@ public interface MenuDocs {
                           "menuName": "여름 한정 냉라멘",
                           "menuDescription": "시원한 간장 육수",
                           "price": 1100,
-                          "taxPrice": 110,
                           "status": "숨김"
                         }
                       ]
@@ -164,21 +158,18 @@ public interface MenuDocs {
                       "menuName": "여름 한정 냉라멘",
                       "menuDescription": "시원한 간장 육수",
                       "price": 1100,
-                      "taxPrice": 110,
                       "status": "숨김",
                       "options": [
                         {
                           "moId": 110,
                           "optionName": "면 양 선택",
                           "optionPrice": 0,
-                          "taxPrice": 0,
                           "isRequired": true,
                           "children": [
                             {
                               "moId": 111,
                               "optionName": "곱빼기",
                               "optionPrice": 100,
-                              "taxPrice": 10,
                               "isRequired": false
                             }
                           ]
@@ -209,7 +200,6 @@ public interface MenuDocs {
                     - `img`와 `options`는 생략할 수 있습니다.
                     - `status`는 판매중, 품절, 숨김 중 하나이며 생략하면 판매중입니다.
                     - 부모 옵션의 가격은 항상 0이고, 가격은 `children`에 적습니다.
-                    - 세금은 가격의 10%로 서버가 계산합니다.
                     """,
             requestBody = @RequestBody(required = true, content = @Content(mediaType = MULTIPART_FORM_DATA_VALUE,
                     schema = @Schema(implementation = MultipartForms.MenuCreate.class),

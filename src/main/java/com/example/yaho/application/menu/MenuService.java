@@ -120,7 +120,6 @@ public class MenuService {
                         menu.getMenuName(),
                         menu.getMenuDescription(),
                         menu.getPrice(),
-                        menu.getTaxPrice(),
                         toMenuImageUrl(menu.getMenuId(), menu.getMenuImage()),
                         menu.getStatus(),
                         menu.isHotMenu()
@@ -150,14 +149,12 @@ public class MenuService {
                         option.getMoId(),
                         option.getOptionName(),
                         option.getOptionPrice(),
-                        option.getTaxPrice(),
                         option.getIsRequired(),
                         childrenByParentId.getOrDefault(option.getMoId(), List.of()).stream()
                                 .map(child -> new MenuOptionChildGetRes(
                                         child.getMoId(),
                                         child.getOptionName(),
                                         child.getOptionPrice(),
-                                        child.getTaxPrice(),
                                         child.getIsRequired()
                                 ))
                                 .toList()
@@ -169,7 +166,6 @@ public class MenuService {
                 menu.getMenuName(),
                 menu.getMenuDescription(),
                 menu.getPrice(),
-                menu.getTaxPrice(),
                 toMenuImageUrl(menu.getMenuId(), menu.getMenuImage()),
                 menu.getStatus(),
                 menu.isHotMenu(),
@@ -205,7 +201,6 @@ public class MenuService {
                 .menuName(request.menuName())
                 .menuDescription(request.menuDescription())
                 .price(request.price())
-                .taxPrice(calculateTaxPrice(request.price()))
                 .status(normalizeStatus(request.status()))
                 .hotMenu(Boolean.TRUE.equals(request.hotMenu()))
                 .build());
@@ -257,7 +252,6 @@ public class MenuService {
                 .menuId(menuId)
                 .optionName(optionName)
                 .optionPrice(0)
-                .taxPrice(calculateTaxPrice(0))
                 .isRequired(isRequired)
                 .build());
         if (children == null || children.isEmpty()) {
@@ -274,7 +268,6 @@ public class MenuService {
                 .parent(parent)
                 .optionName(optionName)
                 .optionPrice(optionPrice)
-                .taxPrice(calculateTaxPrice(optionPrice))
                 .isRequired(false)
                 .build();
     }
@@ -290,7 +283,7 @@ public class MenuService {
         boolean hotMenu = request.hotMenu() == null ? menu.isHotMenu() : request.hotMenu();
 
         menu.update(category, request.menuName(), request.menuDescription(), request.price(),
-                calculateTaxPrice(request.price()), status, hotMenu);
+                status, hotMenu);
         if (EnumMenuStatus.HIDDEN.equals(status)) {
             cartService.deleteCartsByMenuIds(List.of(menu.getMenuId()));
         }
@@ -325,7 +318,6 @@ public class MenuService {
         option.updateOption(
                 request.optionName(),
                 optionPrice,
-                calculateTaxPrice(optionPrice),
                 isParent && request.isRequired()
         );
     }
@@ -548,10 +540,6 @@ public class MenuService {
             throw new BusinessException(ErrorCode.INVALID_MENU_UPDATE);
         }
         return status;
-    }
-
-    private int calculateTaxPrice(Integer price) {
-        return (int) Math.round(price * 0.1);
     }
 
     private boolean hasFile(MultipartFile file) {
