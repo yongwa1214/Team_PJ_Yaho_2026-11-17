@@ -1,5 +1,5 @@
-package com.example.yaho.application.store.model;
 
+package com.example.yaho.application.store.model;
 
 import com.example.yaho.configuration.enumCode.model.store.EnumIsCheck;
 import com.example.yaho.entity.Address;
@@ -8,12 +8,14 @@ import lombok.Builder;
 import lombok.Getter;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalTime;
 
 @Getter
 @Builder
 @AllArgsConstructor
 public class GetStoreResOwner {
+
     private Long storeId;
     private String storeName;
     private String storeDescription;
@@ -30,6 +32,10 @@ public class GetStoreResOwner {
 
     private String storeImage;
     private String licenseNum;
+
+    // 추가된 매장 정보
+    private String holidayNotice;
+    private LocalDate openDate;
 
     private Integer favoritesCount;
     private BigDecimal storeScore;

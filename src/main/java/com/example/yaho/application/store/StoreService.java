@@ -31,6 +31,7 @@ public class StoreService {
 
     // 음식점 등록
     public void saveStore(PostStoreReq postStoreReq, Long userId) {
+
         Address address = Address.builder()
                 .postcode(postStoreReq.getPostcode())
                 .address(postStoreReq.getAddress())
@@ -46,22 +47,26 @@ public class StoreService {
                 .storePhone(postStoreReq.getStorePhone())
                 .address(address)
                 .licenseNum(postStoreReq.getLicenseNum())
+                .holidayNotice(postStoreReq.getHolidayNotice())
+                .openDate(postStoreReq.getOpenDate())
                 .build();
 
         try {
             storeRepository.save(store);
         } catch (DataIntegrityViolationException e) {
-            // 전화번호, 사업자번호의 unique 위반과 구분하기 위해 제약 이름을 확인한다.
             String cause = e.getMostSpecificCause().getMessage();
+
             if (cause != null && cause.contains(Store.UK_STORE_USER)) {
                 throw new BusinessException(ErrorCode.STORE_ALREADY_EXISTS);
             }
+
             throw e;
         }
     }
 
-    // 가게 정보 조회. 엔티티를 그대로 반환하면 사장의 계정 정보까지 노출되므로 DTO로 변환한다.
+    // 가게 정보 조회
     public GetStoreResOwner getStoreInfo(Long userId) {
+
         Store store = storeRepository.findByUser_UserId(userId)
                 .orElseThrow(() -> new IllegalArgumentException("가게 정보가 없습니다."));
 
@@ -116,6 +121,8 @@ public class StoreService {
                 .storeScore(existingStore.getStoreScore())
                 .isOpen(existingStore.isOpen())
                 .isPickup(existingStore.isPickup())
+                .holidayNotice(req.getHolidayNotice())
+                .openDate(req.getOpenDate())
                 .isCheck(existingStore.getIsCheck())
                 .build();
 
@@ -146,6 +153,8 @@ public class StoreService {
                 .storeScore(existingStore.getStoreScore())
                 .isOpen(existingStore.isOpen())
                 .isPickup(existingStore.isPickup())
+                .holidayNotice(existingStore.getHolidayNotice())
+                .openDate(existingStore.getOpenDate())
                 .isCheck(existingStore.getIsCheck())
                 .build();
 
@@ -176,6 +185,8 @@ public class StoreService {
                 .storeScore(existingStore.getStoreScore())
                 .isOpen(existingStore.isOpen())
                 .isPickup(existingStore.isPickup())
+                .holidayNotice(existingStore.getHolidayNotice())
+                .openDate(existingStore.getOpenDate())
                 .isCheck(existingStore.getIsCheck())
                 .build();
 
@@ -210,6 +221,8 @@ public class StoreService {
                 .storeScore(existingStore.getStoreScore())
                 .isOpen(req.getIsOpen())
                 .isPickup(existingStore.isPickup())
+                .holidayNotice(existingStore.getHolidayNotice())
+                .openDate(existingStore.getOpenDate())
                 .isCheck(existingStore.getIsCheck())
                 .build();
 
@@ -265,6 +278,9 @@ public class StoreService {
                 .deliveryFee(store.getDeliveryFee())
                 .isOpen(store.isOpen())
                 .isPickup(store.isPickup())
+                .holidayNotice(store.getHolidayNotice())
+                .openDate(store.getOpenDate())
+                .licenseNum(store.getLicenseNum())
                 .build();
     }
 
@@ -283,7 +299,6 @@ public class StoreService {
             throw new IllegalArgumentException("로그인 정보가 없습니다.");
         }
 
-        // 본인 소유 가게인지 확인
         if (!storeRepository.existsByStoreIdAndUser_UserId(storeId, userId)) {
             throw new IllegalArgumentException("본인 가게만 조회할 수 있습니다.");
         }

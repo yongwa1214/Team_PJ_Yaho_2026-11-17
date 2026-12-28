@@ -1,5 +1,5 @@
-package com.example.yaho.entity.store;
 
+package com.example.yaho.entity.store;
 
 import com.example.yaho.configuration.enumCode.model.store.EnumIsCheck;
 import com.example.yaho.entity.Address;
@@ -8,14 +8,14 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalTime;
-import java.util.ArrayList;
-import java.util.List;
-
 
 @Entity
-// 사장 1명당 가게 1개만 등록할 수 있다.
-@Table(uniqueConstraints = @UniqueConstraint(name = Store.UK_STORE_USER, columnNames = "user_id"))
+@Table(uniqueConstraints = @UniqueConstraint(
+        name = Store.UK_STORE_USER,
+        columnNames = "user_id"
+))
 @Getter
 @Builder
 @AllArgsConstructor
@@ -56,7 +56,6 @@ public class Store {
     private Address address;
 
     private LocalTime openHours;
-
     private LocalTime closeHours;
 
     @Builder.Default
@@ -67,7 +66,6 @@ public class Store {
     @Column(nullable = false)
     private Integer deliveryFee = 0;
 
-    //TODO: 추후 이미지는 무조건 받는걸로 고치기
     @Column(length = 500)
     private String storeImage;
 
@@ -90,10 +88,12 @@ public class Store {
     @Column(nullable = false)
     private boolean isPickup = false;
 
+    @Column(length = 100)
+    private String holidayNotice;
+
+    private LocalDate openDate;
+
     @Builder.Default
     @Column(nullable = false)
-    private EnumIsCheck isCheck  = EnumIsCheck.PENDDING; ;
-
+    private EnumIsCheck isCheck = EnumIsCheck.PENDDING;
 }
-
-

@@ -1,3 +1,4 @@
+
 package com.example.yaho.swagger;
 
 import com.example.yaho.application.store.model.GetStoreDetailRes;
@@ -114,6 +115,8 @@ public interface StoreDocs {
                     `multipart/form-data`로 이미지(`img`)와 JSON(`postStoreReq`)을 보냅니다.
                     - `img`는 필수로 보내야 하지만 아직 저장되지 않습니다.
                     - 전화번호와 사업자등록번호(`licenseNum`)는 다른 가게와 중복될 수 없습니다.
+                    - `holidayNotice`: 휴무 안내 문구입니다.
+                    - `openDate`: 영업 시작일이며 `yyyy-MM-dd` 형식입니다.
                     """,
             requestBody = @RequestBody(required = true, content = @Content(mediaType = MULTIPART_FORM_DATA_VALUE,
                     schema = @Schema(implementation = MultipartForms.StoreCreate.class),
@@ -144,6 +147,8 @@ public interface StoreDocs {
                       "deliveryFee": 300,
                       "storeImage": "store.jpg",
                       "licenseNum": "123-45-67890",
+                      "holidayNotice": "매주 월요일 휴무",
+                      "openDate": "2026-12-01",
                       "favoritesCount": 12,
                       "storeScore": 4.5,
                       "open": true,
@@ -154,7 +159,12 @@ public interface StoreDocs {
     ResponseEntity<?> getStoreInfo(JwtUserDetails jwtUserDetails);
 
     @Operation(tags = SwaggerTags.STORE_OWNER, summary = "내 가게 정보 수정",
-            description = "가게 이름, 소개, 전화번호, 주소, 사업자등록번호를 수정합니다. 보내지 않은 항목은 기존 값이 유지되지 않으므로 모든 항목을 보내야 합니다.",
+            description = """
+                    가게 정보를 수정합니다.
+                    가게 이름, 소개, 전화번호, 주소, 사업자등록번호, 휴무 안내, 영업 시작일을 수정합니다.
+                    보내지 않은 항목은 기존 값이 유지되지 않으므로 모든 항목을 보내야 합니다.
+                    `openDate`는 `yyyy-MM-dd` 형식입니다.
+                    """,
             requestBody = @RequestBody(required = true, content = @Content(mediaType = APPLICATION_JSON_VALUE,
                     schema = @Schema(implementation = PostStoreReq.class),
                     examples = @ExampleObject(value = """
@@ -165,7 +175,9 @@ public interface StoreDocs {
                               "postcode": "160-0023",
                               "address": "도쿄도 신주쿠구 니시신주쿠 1-1-1",
                               "addressDetail": "2층",
-                              "licenseNum": "123-45-67890"
+                              "licenseNum": "123-45-67890",
+                              "holidayNotice": "매주 월요일 휴무",
+                              "openDate": "2026-12-01"
                             }"""))))
     @ApiResponse(responseCode = "200", description = "수정 성공 (응답 본문 없음)", content = @Content)
     @ApiErrors(badRequest = "가게 정보가 없습니다.", emptyBody = {401, 403})
