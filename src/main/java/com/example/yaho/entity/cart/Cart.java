@@ -2,6 +2,7 @@ package com.example.yaho.entity.cart;
 
 import com.example.yaho.entity.UpdatedAt;
 import com.example.yaho.entity.menu.Menu;
+import com.example.yaho.entity.menu.MenuOption;
 import com.example.yaho.entity.store.Store;
 import com.example.yaho.entity.user.Users;
 import jakarta.persistence.*;
@@ -44,6 +45,15 @@ public class Cart extends UpdatedAt {
 
     public void changeQuantity(Integer quantity) {
         this.quantity = quantity;
+    }
+
+    // 기존 옵션은 orphanRemoval로 삭제된다.
+    public void changeOptions(List<MenuOption> menuOptions) {
+        this.options.clear();
+        menuOptions.forEach(menuOption -> this.options.add(CartOption.builder()
+                .cart(this)
+                .menuOption(menuOption)
+                .build()));
     }
 
 }

@@ -2,7 +2,9 @@ package com.example.yaho.application.order;
 
 import com.example.yaho.application.cart.CartRepository;
 import com.example.yaho.application.menu.MenuRepository;
+import com.example.yaho.application.order.model.OrderCancelPatchReq;
 import com.example.yaho.application.order.model.OrderDetailGetRes;
+import com.example.yaho.configuration.enumCode.model.order.EnumCanceledBy;
 import com.example.yaho.application.order.model.OrderGetRes;
 import com.example.yaho.application.order.model.OrderListDto;
 import com.example.yaho.application.order.model.OrderMenuDto;
@@ -56,6 +58,9 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class OrderService {
 
+    // 직접수령 주문의 포장비
+    public static final int PACKING_FEE = 200;
+
     private final OrderRepository orderRepository;
     private final OrderMenuRepository orderMenuRepository;
     private final OrderOptionRepository orderOptionRepository;
@@ -67,7 +72,7 @@ public class OrderService {
     private final ApplicationEventPublisher eventPublisher;
 
     // 로그인 사용자의 장바구니로 주문을 생성한다. 금액은 DB의 현재 가격으로 서버에서 계산한다.
-    // 결제 완료 전이므로 장바구니와 사용자 포인트는 건드리지 않는다.
+    // 사용 포인트는 주문 생성 때 차감한다. 결제 완료 전이므로 장바구니는 건드리지 않는다.
     @Transactional
     public OrderPostRes postOrder(OrderPostReq req, JwtUserDetails jwtUserDetails) {
         if (jwtUserDetails == null) {
@@ -122,15 +127,16 @@ public class OrderService {
             throw new BusinessException(ErrorCode.MIN_ORDER_PRICE_NOT_MET);
         }
 
-        int deliveryFee = delivery ? store.getDeliveryFee() : 0;
-        int totalPrice = menuSum + deliveryFee;
+        int extraFee = delivery ? store.getDeliveryFee() : PACKING_FEE;
+        int totalPrice = menuSum + extraFee;
         int pointAmount = req.getPointAmount() == null ? 0 : req.getPointAmount();
         int userPoint = user.getPoint() == null ? 0 : user.getPoint();
         if (pointAmount > userPoint) {
             throw new BusinessException(ErrorCode.POINT_NOT_ENOUGH);
         }
-        if (pointAmount > totalPrice) {
-            throw new BusinessException(ErrorCode.INVALID_ORDER_REQUEST);
+        // 포인트는 배달비와 포장비에는 쓸 수 없다.
+        if (pointAmount > menuSum) {
+            throw new BusinessException(ErrorCode.POINT_EXCEEDS_MENU_PRICE);
         }
 
         Order order = orderRepository.save(Order.builder()
@@ -138,7 +144,7 @@ public class OrderService {
                 .user(user)
                 .storeName(store.getStoreName())
                 .totalPrice(totalPrice)
-                .deliveryFee(deliveryFee)
+                .extraFee(extraFee)
                 .fulfillmentType(req.getFulfillmentType())
                 .phone(req.getPhone())
                 .address(Address.builder()
@@ -147,8 +153,11 @@ public class OrderService {
                         .addressDetail(req.getAddressDetail())
                         .build())
                 .storeRequest(req.getStoreRequest())
+                .riderRequest(delivery ? req.getRiderRequest() : null)
+                .pickupTime(delivery ? null : req.getPickupTime())
                 .pointAmount(pointAmount)
                 .build());
+        holdPoint(order);
 
         for (OrderLine line : lines) {
             Cart cart = line.cart();
@@ -164,6 +173,8 @@ public class OrderService {
                     .map(cartOption -> OrderOption.builder()
                             .orderMenu(orderMenu)
                             .moId(cartOption.getMenuOption().getMoId())
+                            .optionGroupName(cartOption.getMenuOption().getParent() == null
+                                    ? null : cartOption.getMenuOption().getParent().getOptionName())
                             .optionName(cartOption.getMenuOption().getOptionName())
                             .optionPrice(cartOption.getMenuOption().getOptionPrice())
                             .build())
@@ -352,6 +363,7 @@ public class OrderService {
                         .lineTotalPrice(orderMenu.getLineTotalPrice())
                         .options(optionsByOmId.getOrDefault(orderMenu.getOmId(), List.of()).stream()
                                 .map(option -> OrderOptionDto.builder()
+                                        .optionGroupName(option.getOptionGroupName())
                                         .optionName(option.getOptionName())
                                         .optionPrice(option.getOptionPrice())
                                         .build())
@@ -372,9 +384,17 @@ public class OrderService {
                 .address(address == null ? null : address.getAddress())
                 .addressDetail(address == null ? null : address.getAddressDetail())
                 .storeRequest(order.getStoreRequest())
+                .riderRequest(order.getRiderRequest())
+                .pickupTime(order.getPickupTime())
+                .acceptedAt(order.getAcceptedAt())
+                .estimatedAt(order.getEstimatedAt())
+                .completedAt(order.getCompletedAt())
+                .canceledAt(order.getCanceledAt())
+                .canceledBy(order.getCanceledBy())
+                .cancelReason(order.getCancelReason())
                 .menus(menus)
-                .menuTotalPrice(order.getTotalPrice() - order.getDeliveryFee())
-                .deliveryFee(order.getDeliveryFee())
+                .menuTotalPrice(order.getTotalPrice() - order.getExtraFee())
+                .extraFee(order.getExtraFee())
                 .totalPrice(order.getTotalPrice())
                 .pointAmount(order.getPointAmount())
                 .paymentAmount(order.getTotalPrice() - order.getPointAmount())
@@ -384,7 +404,7 @@ public class OrderService {
     // 유저가 본인 주문을 취소한다. 주문접수 상태에서만 가능하다.
     // 남의 주문은 존재 여부를 숨기려고 ORDER_NOT_FOUND로 응답한다.
     @Transactional
-    public OrderPatchRes cancelOrder(Long orderId, JwtUserDetails jwtUserDetails) {
+    public OrderPatchRes cancelOrder(Long orderId, OrderCancelPatchReq req, JwtUserDetails jwtUserDetails) {
         if (jwtUserDetails == null) {
             throw new BusinessException(ErrorCode.LOGIN_REQUIRED);
         }
@@ -395,6 +415,7 @@ public class OrderService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
 
         OrderPatchRes res = changeOrderStatus(order, EnumOrderStatus.CANCELED);
+        order.recordCancel(EnumCanceledBy.USER, req == null ? null : req.getCancelReason());
 
         // 결제 전 주문은 사장이 신규 주문 알림을 받은 적이 없으므로 결제가 완료된 주문만 알린다.
         if (orderRepository.existsPaymentByOrderIdAndStatus(orderId, EnumPaymentStatus.COMPLETED)) {
@@ -420,6 +441,12 @@ public class OrderService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
 
         OrderPatchRes res = changeOrderStatus(order, req.getOrderStatus());
+        if (EnumOrderStatus.CANCELED.equals(order.getOrderStatus())) {
+            order.recordCancel(EnumCanceledBy.OWNER, req.getCancelReason());
+        }
+        if (EnumOrderStatus.PREPARING.equals(order.getOrderStatus()) && req.getEstimatedMinutes() != null) {
+            order.changeEstimatedAt(order.getAcceptedAt().plusMinutes(req.getEstimatedMinutes()));
+        }
 
         // 사장이 바꾼 상태를 유저에게 알린다. 거절과 취소는 같은 ORDER_CANCELLED를 쓴다.
         SseEventType eventType = switch (order.getOrderStatus()) {
@@ -459,11 +486,38 @@ public class OrderService {
             throw new BusinessException(ErrorCode.INVALID_ORDER_STATUS_CHANGE);
         }
         order.changeStatus(next);
+        // 유저 취소와 사장 거절 모두 여기를 지난다. 결제 실패로 이미 돌려준 포인트는 다시 주지 않는다.
+        if (EnumOrderStatus.CANCELED.equals(next) && isPointHeld(order.getOrderId())) {
+            returnPoint(order);
+        }
 
         return OrderPatchRes.builder()
                 .orderId(order.getOrderId())
                 .orderStatus(order.getOrderStatus())
                 .build();
+    }
+
+    // 주문의 사용 포인트가 차감된 상태인지 확인한다.
+    // 결제를 시작하지 않았거나, 대기·완료 상태의 결제가 있으면 차감된 상태다. 모든 결제가 실패·취소되면 돌려준 상태다.
+    public boolean isPointHeld(Long orderId) {
+        return !orderRepository.existsPaymentByOrderId(orderId)
+                || orderRepository.existsPaymentByOrderIdAndStatus(orderId, EnumPaymentStatus.READY)
+                || orderRepository.existsPaymentByOrderIdAndStatus(orderId, EnumPaymentStatus.COMPLETED);
+    }
+
+    // 트랜잭션 안에서 호출해야 한다.
+    public void holdPoint(Order order) {
+        if (order.getPointAmount() > 0
+                && orderRepository.deductPoint(order.getUser().getUserId(), order.getPointAmount()) == 0) {
+            throw new BusinessException(ErrorCode.POINT_NOT_ENOUGH);
+        }
+    }
+
+    // 트랜잭션 안에서 호출해야 한다.
+    public void returnPoint(Order order) {
+        if (order.getPointAmount() > 0) {
+            orderRepository.refundPoint(order.getUser().getUserId(), order.getPointAmount());
+        }
     }
 
     private boolean isBlank(String value) {

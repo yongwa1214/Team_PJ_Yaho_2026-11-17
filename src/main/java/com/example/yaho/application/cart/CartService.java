@@ -6,6 +6,7 @@ import com.example.yaho.application.cart.model.CartPostReq;
 import com.example.yaho.application.cart.model.CartPutReq;
 import com.example.yaho.application.menu.MenuOptionRepository;
 import com.example.yaho.application.menu.MenuRepository;
+import com.example.yaho.application.order.OrderService;
 import com.example.yaho.application.user.UserRepository;
 import com.example.yaho.configuration.enumCode.model.menu.EnumMenuStatus;
 import com.example.yaho.configuration.enumCode.model.user.EnumUserRole;
@@ -63,22 +64,7 @@ public class CartService {
             throw new IllegalArgumentException("다른 매장의 장바구니가 이미 존재합니다.");
         }
 
-        List<MenuOption> menuOptions = List.of();
-        if (cartPostReq.getOptions() != null && !cartPostReq.getOptions().isEmpty()) {
-            if (cartPostReq.getOptions().stream().anyMatch(optionId -> optionId == null)) {
-                throw new BusinessException(ErrorCode.INVALID_MENU_OPTION);
-            }
-            List<Long> optionIds = cartPostReq.getOptions().stream()
-                    .map(optionId -> optionId.longValue())
-                    .toList();
-
-            menuOptions = menuOptionRepository.findAllById(optionIds);
-            if (menuOptions.size() != optionIds.size()
-                    || menuOptions.stream().anyMatch(option -> option.isDeleted()
-                            || !option.getMenuId().equals(menu.getMenuId()))) {
-                throw new BusinessException(ErrorCode.INVALID_MENU_OPTION);
-            }
-        }
+        List<MenuOption> menuOptions = findMenuOptions(cartPostReq.getOptions(), menu.getMenuId());
 
         Cart cart = Cart.builder()
                 .user(user)
@@ -112,6 +98,8 @@ public class CartService {
                             cart.getOptions().stream()
                                     .map(option -> CartOptionDto.builder()
                                             .optionId(option.getMenuOption().getMoId())
+                                            .optionGroupName(option.getMenuOption().getParent() == null
+                                                    ? null : option.getMenuOption().getParent().getOptionName())
                                             .optionName(option.getMenuOption().getOptionName())
                                             .optionPrice(option.getMenuOption().getOptionPrice())
                                             .build())
@@ -119,6 +107,11 @@ public class CartService {
 
                     return CartGetRes.builder()
                             .cartId(cart.getCartId())
+                            .storeId(cart.getStore().getStoreId())
+                            .storeName(cart.getStore().getStoreName())
+                            .deliveryFee(cart.getStore().getDeliveryFee())
+                            .packingFee(OrderService.PACKING_FEE)
+                            .minOrderPrice(cart.getStore().getMinOrderPrice())
                             .menuId(cart.getMenu().getMenuId())
                             .menuName(cart.getMenu().getMenuName())
                             .menuImage(cart.getMenu().getMenuImage())
@@ -139,6 +132,27 @@ public class CartService {
         Cart cart = cartRepository.findByCartIdAndUserId(req.getCartId(), userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.CART_ITEM_NOT_FOUND));
         cart.changeQuantity(req.getQuantity());
+        // options를 보내지 않으면 기존 옵션을 유지한다.
+        if (req.getOptions() != null) {
+            cart.changeOptions(findMenuOptions(req.getOptions(), cart.getMenu().getMenuId()));
+        }
+    }
+
+    // 요청한 옵션이 모두 존재하고, 삭제되지 않았으며, 해당 메뉴의 옵션인지 확인한다.
+    private List<MenuOption> findMenuOptions(List<Long> optionIds, Long menuId) {
+        if (optionIds == null || optionIds.isEmpty()) {
+            return List.of();
+        }
+        if (optionIds.stream().anyMatch(optionId -> optionId == null)) {
+            throw new BusinessException(ErrorCode.INVALID_MENU_OPTION);
+        }
+        List<MenuOption> menuOptions = menuOptionRepository.findAllById(optionIds);
+        if (menuOptions.size() != optionIds.size()
+                || menuOptions.stream().anyMatch(option -> option.isDeleted()
+                        || !option.getMenuId().equals(menuId))) {
+            throw new BusinessException(ErrorCode.INVALID_MENU_OPTION);
+        }
+        return menuOptions;
     }
 
 

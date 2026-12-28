@@ -1,5 +1,6 @@
 package com.example.yaho.application.order.model;
 
+import com.example.yaho.configuration.enumCode.model.order.EnumCanceledBy;
 import com.example.yaho.configuration.enumCode.model.order.EnumFulfillmentType;
 import com.example.yaho.configuration.enumCode.model.order.EnumOrderStatus;
 import lombok.Builder;
@@ -22,11 +23,21 @@ public class OrderDetailGetRes {
     private String address;
     private String addressDetail;
     private String storeRequest;
+    private String riderRequest;
+    // null이면 바로 수령
+    private LocalDateTime pickupTime;
+    private LocalDateTime acceptedAt;
+    private LocalDateTime estimatedAt;
+    private LocalDateTime completedAt;
+    private LocalDateTime canceledAt;
+    private EnumCanceledBy canceledBy;
+    private String cancelReason;
     private List<OrderMenuDto> menus;
-    // 메뉴 합계 (배달비 제외)
+    // 메뉴 합계 (추가 요금 제외)
     private Integer menuTotalPrice;
-    private Integer deliveryFee;
-    // 메뉴 합계 + 배달비 (포인트 차감 전)
+    // 배달이면 배달비, 직접수령이면 포장비
+    private Integer extraFee;
+    // 메뉴 합계 + 추가 요금 (포인트 차감 전)
     private Integer totalPrice;
     private Integer pointAmount;
     // 실제 결제 금액 (totalPrice - pointAmount)

@@ -10,6 +10,7 @@ import com.example.yaho.application.menu.model.option.MenuOptionGetRes;
 import com.example.yaho.application.menu.model.option.MenuOptionBatchPostReq;
 import com.example.yaho.application.menu.model.option.MenuOptionPutReq;
 import com.example.yaho.application.menu.model.menu.MenuGetRes;
+import com.example.yaho.application.menu.model.menu.MenuRecommendationGetRes;
 import com.example.yaho.configuration.jwt.JwtUserDetails;
 import com.example.yaho.swagger.docs.MenuDocs;
 import jakarta.validation.Valid;
@@ -36,6 +37,12 @@ public class MenuController implements MenuDocs {
     @GetMapping("/store/{storeId}/menus")
     public ResponseEntity<MenuGetRes> getUserStoreMenus(@PathVariable Long storeId) {
         return ResponseEntity.ok(menuService.getUserStoreMenus(storeId));
+    }
+
+    // 장바구니 추천 메뉴 조회 (가게의 사이드, 음료)
+    @GetMapping("/store/{storeId}/menus/recommendations")
+    public ResponseEntity<MenuRecommendationGetRes> getStoreRecommendationMenus(@PathVariable Long storeId) {
+        return ResponseEntity.ok(menuService.getStoreRecommendationMenus(storeId));
     }
 
     // 유저 옵션 조회(메뉴도 다시 한 번 조회)
@@ -89,6 +96,15 @@ public class MenuController implements MenuDocs {
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
+    // 메뉴 복사 (옵션·이미지 포함, 숨김 상태로 생성)
+    @PostMapping("/owner/menu/{menuId}/copy")
+    public ResponseEntity<?> copyMenu(
+            @PathVariable Long menuId,
+            @AuthenticationPrincipal JwtUserDetails jwtUserDetails) {
+        menuService.copyMenu(menuId, jwtUserDetails);
+        return ResponseEntity.status(HttpStatus.CREATED).build();
+    }
+
     // PUT
     //메뉴 수정
     @PutMapping("/menu/owner")
@@ -137,7 +153,7 @@ public class MenuController implements MenuDocs {
 
 
     // DELETE
-    // 카테고리 삭제 (소속 메뉴는 삭제하지 않고 숨김 처리 후 카테고리 연결을 끊음), 예: DELETE /owner/menu/categories?ids=1,2,3
+    // 카테고리 삭제 (메뉴가 있으면 삭제 불가), 예: DELETE /owner/menu/categories?ids=1,2,3
     @DeleteMapping("/owner/menu/categories")
     public ResponseEntity<?> deleteMenuCategories(
             @RequestParam List<Long> ids,

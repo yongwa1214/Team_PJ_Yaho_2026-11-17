@@ -33,6 +33,10 @@ public class MenuCategory {
         this.categoryName = categoryName;
     }
 
+    public void changeMcTag(EnumMenuCategoryTag mcTag) {
+        this.mcTag = mcTag;
+    }
+
     public void changeSortOrder(Integer sortOrder) {
         this.sortOrder = sortOrder;
     }

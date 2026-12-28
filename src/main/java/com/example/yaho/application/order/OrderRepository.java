@@ -7,6 +7,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -47,6 +48,18 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     @Query("SELECT COUNT(p) > 0 FROM Payment p WHERE p.order.orderId = :orderId AND p.paymentStatus = :status")
     boolean existsPaymentByOrderIdAndStatus(@Param("orderId") Long orderId
                                           , @Param("status") EnumPaymentStatus status);
+
+    @Query("SELECT COUNT(p) > 0 FROM Payment p WHERE p.order.orderId = :orderId")
+    boolean existsPaymentByOrderId(@Param("orderId") Long orderId);
+
+    // 보유 포인트가 충분할 때만 차감한다. 동시에 주문해도 중복 사용되지 않도록 DB에서 한 번에 처리한다. (0이면 부족)
+    @Modifying(flushAutomatically = true)
+    @Query("UPDATE Users u SET u.point = u.point - :amount WHERE u.userId = :userId AND u.point >= :amount")
+    int deductPoint(@Param("userId") Long userId, @Param("amount") int amount);
+
+    @Modifying(flushAutomatically = true)
+    @Query("UPDATE Users u SET u.point = COALESCE(u.point, 0) + :amount WHERE u.userId = :userId")
+    int refundPoint(@Param("userId") Long userId, @Param("amount") int amount);
 
     // 상태 변경용 조회. 동시에 들어온 요청이 같은 상태를 보고 바꾸지 않도록 행을 잠근다.
     @Lock(LockModeType.PESSIMISTIC_WRITE)

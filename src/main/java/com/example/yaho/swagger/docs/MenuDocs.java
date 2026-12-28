@@ -10,6 +10,7 @@ import com.example.yaho.application.menu.model.category.MenuCategoryPostReq;
 import com.example.yaho.application.menu.model.menu.MenuGetRes;
 import com.example.yaho.application.menu.model.menu.MenuPostReq;
 import com.example.yaho.application.menu.model.menu.MenuPutReq;
+import com.example.yaho.application.menu.model.menu.MenuRecommendationGetRes;
 import com.example.yaho.application.menu.model.menu.MenuStatusPatchReq;
 import com.example.yaho.application.menu.model.option.MenuOptionBatchPostReq;
 import com.example.yaho.application.menu.model.option.MenuOptionGetRes;
@@ -59,6 +60,7 @@ public interface MenuDocs {
                           "mcId": 1,
                           "categoryName": "라멘",
                           "sortOrder": 0,
+                          "mcTag": "메인",
                           "menus": [
                             {
                               "menuId": 10,
@@ -122,6 +124,7 @@ public interface MenuDocs {
                           "mcId": 1,
                           "categoryName": "라멘",
                           "sortOrder": 0,
+                          "mcTag": "메인",
                           "menus": [
                             {
                               "menuId": 10,
@@ -182,13 +185,14 @@ public interface MenuDocs {
 
     // 사장 - 등록
     @Operation(tags = SwaggerTags.MENU_OWNER, summary = "메뉴 카테고리 등록",
-            description = "본인 가게에 메뉴 카테고리를 추가합니다. `sortOrder`를 생략하면 마지막 순서로 들어갑니다.",
+            description = "본인 가게에 메뉴 카테고리를 추가합니다. `sortOrder`를 생략하면 마지막 순서로 들어갑니다. `mcTag`는 메인, 사이드, 음료 중 하나이며 생략하면 분류가 없습니다.",
             requestBody = @RequestBody(required = true, content = @Content(mediaType = APPLICATION_JSON_VALUE,
                     schema = @Schema(implementation = MenuCategoryPostReq.class),
                     examples = @ExampleObject(value = """
                             {
                               "categoryName": "라멘",
-                              "sortOrder": 0
+                              "sortOrder": 0,
+                              "mcTag": "메인"
                             }"""))))
     @ApiResponse(responseCode = "201", description = "등록 성공 (응답 본문 없음)", content = @Content)
     @ApiErrors({ErrorCode.INVALID_MENU_CATEGORY, ErrorCode.ACCESS_DENIED, ErrorCode.STORE_NOT_FOUND})
@@ -254,6 +258,46 @@ public interface MenuDocs {
     @ApiErrors({ErrorCode.INVALID_MENU_OPTION, ErrorCode.ACCESS_DENIED, ErrorCode.MENU_NOT_FOUND})
     ResponseEntity<?> createMenuOptions(@Valid MenuOptionBatchPostReq request, JwtUserDetails jwtUserDetails);
 
+    @Operation(tags = SwaggerTags.MENU_USER, summary = "장바구니 추천 메뉴 조회",
+            description = "가게의 판매중인 사이드, 음료 메뉴를 조회합니다. 카테고리에 분류가 지정된 메뉴만 나오며 로그인 없이 호출할 수 있습니다.")
+    @SecurityRequirements
+    @ApiResponse(responseCode = "200", description = "조회 성공", content = @Content(mediaType = APPLICATION_JSON_VALUE,
+            schema = @Schema(implementation = MenuRecommendationGetRes.class),
+            examples = @ExampleObject(value = """
+                    {
+                      "storeId": 1,
+                      "sides": [
+                        {
+                          "menuId": 20,
+                          "menuName": "교자",
+                          "menuDescription": "바삭한 군만두 5개",
+                          "price": 400,
+                          "status": "판매중",
+                          "hotMenu": false
+                        }
+                      ],
+                      "drinks": [
+                        {
+                          "menuId": 30,
+                          "menuName": "콜라",
+                          "menuDescription": "500ml",
+                          "price": 200,
+                          "status": "판매중",
+                          "hotMenu": false
+                        }
+                      ]
+                    }""")))
+    @ApiErrors(ErrorCode.STORE_NOT_FOUND)
+    ResponseEntity<MenuRecommendationGetRes> getStoreRecommendationMenus(
+            @Parameter(description = "가게 ID", example = "1") Long storeId);
+
+    @Operation(tags = SwaggerTags.MENU_OWNER, summary = "메뉴 복사",
+            description = "본인 가게 메뉴를 옵션, 이미지와 함께 복사합니다. 복사본은 이름 뒤에 `(복사)`가 붙고 숨김 상태이며 인기 메뉴가 아닙니다.")
+    @ApiResponse(responseCode = "201", description = "복사 성공 (응답 본문 없음)", content = @Content)
+    @ApiErrors({ErrorCode.ACCESS_DENIED, ErrorCode.MENU_NOT_FOUND})
+    ResponseEntity<?> copyMenu(@Parameter(description = "원본 메뉴 ID", example = "10") Long menuId,
+                               JwtUserDetails jwtUserDetails);
+
     // 사장 - 수정
     @Operation(tags = SwaggerTags.MENU_OWNER, summary = "메뉴 수정",
             description = """
@@ -276,14 +320,15 @@ public interface MenuDocs {
     })
     ResponseEntity<?> updateMenu(MultipartFile img, @Valid MenuPutReq request, JwtUserDetails jwtUserDetails);
 
-    @Operation(tags = SwaggerTags.MENU_OWNER, summary = "메뉴 카테고리 이름 수정",
-            description = "본인 가게 카테고리의 이름을 바꿉니다.",
+    @Operation(tags = SwaggerTags.MENU_OWNER, summary = "메뉴 카테고리 수정",
+            description = "본인 가게 카테고리의 이름과 분류를 바꿉니다. `mcTag`를 생략하면 기존 분류를 유지합니다.",
             requestBody = @RequestBody(required = true, content = @Content(mediaType = APPLICATION_JSON_VALUE,
                     schema = @Schema(implementation = MenuCategoryPatchReq.class),
                     examples = @ExampleObject(value = """
                             {
                               "mcId": 1,
-                              "categoryName": "대표 라멘"
+                              "categoryName": "대표 라멘",
+                              "mcTag": "메인"
                             }"""))))
     @ApiResponse(responseCode = "200", description = "수정 성공 (응답 본문 없음)", content = @Content)
     @ApiErrors({ErrorCode.ACCESS_DENIED, ErrorCode.STORE_NOT_FOUND, ErrorCode.MENU_CATEGORY_NOT_FOUND})
@@ -347,8 +392,8 @@ public interface MenuDocs {
     @Operation(tags = SwaggerTags.MENU_OWNER, summary = "메뉴 카테고리 삭제",
             description = """
                     카테고리를 삭제합니다. 여러 개를 한 번에 삭제할 수 있습니다.
-                    - 소속 메뉴는 삭제되지 않고 숨김 처리된 뒤 카테고리 없는 메뉴가 됩니다.
-                    - 숨김 처리된 메뉴는 유저 장바구니에서 삭제됩니다.
+                    - 메뉴가 있는 카테고리는 삭제할 수 없습니다. 숨김·품절 메뉴도 포함됩니다.
+                    - 메뉴를 먼저 다른 카테고리로 옮기거나 삭제해 주세요.
                     - 하나라도 처리할 수 없으면 전체가 취소됩니다.
                     """)
     @ApiResponse(responseCode = "200", description = "삭제 성공 (응답 본문 없음)", content = @Content)
@@ -356,7 +401,8 @@ public interface MenuDocs {
             ErrorCode.INVALID_MENU_CATEGORY,
             ErrorCode.ACCESS_DENIED,
             ErrorCode.STORE_NOT_FOUND,
-            ErrorCode.MENU_CATEGORY_NOT_FOUND
+            ErrorCode.MENU_CATEGORY_NOT_FOUND,
+            ErrorCode.MENU_CATEGORY_NOT_EMPTY
     })
     ResponseEntity<?> deleteMenuCategories(
             @Parameter(description = "삭제할 카테고리 ID 목록. 예: ids=1,2,3", example = "[1, 2]") List<Long> ids,

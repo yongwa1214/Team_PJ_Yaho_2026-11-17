@@ -1,5 +1,6 @@
 package com.example.yaho.application.order;
 
+import com.example.yaho.application.order.model.OrderCancelPatchReq;
 import com.example.yaho.application.order.model.OrderDetailGetRes;
 import com.example.yaho.application.order.model.OrderGetRes;
 import com.example.yaho.application.order.model.OrderPatchReq;
@@ -71,8 +72,9 @@ public class OrderController implements OrderDocs {
     // 유저의 주문 취소. 주문접수 상태에서만 가능하다.
     @PatchMapping("/{orderId}/cancel")
     public ResponseEntity<OrderPatchRes> cancelOrder(@PathVariable Long orderId
+                                                   , @RequestBody(required = false) @Valid OrderCancelPatchReq req
                                                    , @AuthenticationPrincipal JwtUserDetails jwtUserDetails) {
-        return ResponseEntity.ok(orderService.cancelOrder(orderId, jwtUserDetails));
+        return ResponseEntity.ok(orderService.cancelOrder(orderId, req, jwtUserDetails));
     }
 
     // 사장의 주문 상태 변경. 조리중·완료만 가능하다.

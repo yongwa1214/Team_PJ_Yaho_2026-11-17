@@ -14,6 +14,11 @@ import java.util.List;
 @Builder
 public class CartGetRes {
     private Long cartId;
+    private Long storeId;
+    private String storeName;
+    private Integer deliveryFee;
+    private Integer packingFee;
+    private Integer minOrderPrice;
     private Long menuId;
     private String menuName;
     private String menuImage;

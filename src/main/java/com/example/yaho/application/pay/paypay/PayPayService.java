@@ -90,12 +90,23 @@ public class PayPayService {
         log.info("PayPay 결제 코드 생성 응답 resultInfo={}, data={}", res.resultInfo(), res.data());
 
         // 결제 전에는 실제 거래 ID가 없어 코드 ID를 tid에 임시로 저장하고, 결제 완료 시 거래 ID로 바꾼다.
-        paymentRepository.save(Payment.builder()
-                .order(order)
-                .paymentAmount(paymentAmount)
-                .tid(res.data().codeId())
-                .merchantPaymentId(merchantPaymentId)
-                .build());
+        transactionTemplate.executeWithoutResult(status -> {
+            Order locked = orderRepository.findByIdForUpdate(orderId)
+                    .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
+            if (!EnumOrderStatus.PENDING.equals(locked.getOrderStatus())) {
+                throw new BusinessException(ErrorCode.PAYMENT_NOT_AVAILABLE);
+            }
+            // 이전 결제가 모두 실패해 포인트를 돌려줬다면 다시 차감한다.
+            if (!orderService.isPointHeld(orderId)) {
+                orderService.holdPoint(locked);
+            }
+            paymentRepository.save(Payment.builder()
+                    .order(locked)
+                    .paymentAmount(paymentAmount)
+                    .tid(res.data().codeId())
+                    .merchantPaymentId(merchantPaymentId)
+                    .build());
+        });
 
         // 결제가 시작되면 주문은 이미 주문 테이블에 저장돼 있으므로 장바구니를 비운다. 재결제도 주문 기준이라 장바구니가 필요 없다.
         clearCart(jwtUserDetails.getUserId());
@@ -185,8 +196,8 @@ public class PayPayService {
         }
     }
 
-    // 결제 완료 처리와 포인트 차감을 한 트랜잭션으로 묶는다.
-    // 폴링이 겹쳐도 포인트가 두 번 빠지지 않도록 주문 행을 잠그고, 주문의 첫 결제 완료일 때만 차감한다.
+    // 결제 완료 처리. 포인트는 주문 생성 때 이미 차감했다.
+    // 폴링이 겹쳐도 알림이 두 번 가지 않도록 주문 행을 잠그고, 주문의 첫 결제 완료일 때만 알린다.
     private void completePayment(Payment payment, String tid) {
         // 주문의 첫 결제 완료일 때만 커밋 후 사장에게 보낼 알림 데이터를 담는다.
         AtomicReference<SseNotificationDto> notification = new AtomicReference<>();
@@ -204,18 +215,6 @@ public class PayPayService {
             current.complete(tid);
             paymentRepository.save(current);
 
-            int pointAmount = order.getPointAmount();
-            if (firstCompletion && pointAmount > 0) {
-                Long userId = order.getUser().getUserId();
-                int balance = paymentRepository.findPointByUserId(userId);
-                if (balance < pointAmount) {
-                    // 이미 PayPay에서 결제된 건이라 막을 수 없어 가능한 만큼만 차감한다.
-                    log.error("결제 완료 시 포인트 부족 orderId={}, userId={}, 사용포인트={}, 보유포인트={}"
-                            , order.getOrderId(), userId, pointAmount, balance);
-                }
-                paymentRepository.usePoint(userId, pointAmount);
-            }
-
             if (firstCompletion) {
                 notification.set(orderService.toSseNotification(order));
             }
@@ -227,6 +226,28 @@ public class PayPayService {
         if (notification.get() != null) {
             notifyNewOrder(notification.get());
         }
+    }
+
+    // 결제 실패·취소 처리. 대기나 완료 상태의 결제가 더 없으면 사용 포인트를 돌려준다.
+    private void failPayment(Payment payment, EnumPaymentStatus result) {
+        transactionTemplate.executeWithoutResult(status -> {
+            Order order = orderRepository.findByIdForUpdate(payment.getOrder().getOrderId())
+                    .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
+            Payment current = paymentRepository.findById(payment.getPaymentId())
+                    .orElseThrow(() -> new BusinessException(ErrorCode.PAYMENT_NOT_FOUND));
+            // 이미 처리된 건은 다시 돌려주지 않는다.
+            if (!EnumPaymentStatus.READY.equals(current.getPaymentStatus())) {
+                return;
+            }
+            current.changeStatus(result);
+            paymentRepository.saveAndFlush(current);
+            // 취소된 주문은 취소할 때 이미 돌려줬다.
+            if (EnumOrderStatus.PENDING.equals(order.getOrderStatus())
+                    && !orderService.isPointHeld(order.getOrderId())) {
+                orderService.returnPoint(order);
+            }
+        });
+        payment.changeStatus(result);
     }
 
     // 알림 실패가 이미 완료된 결제 처리에 영향을 주지 않도록 예외는 로그만 남긴다.
@@ -255,14 +276,8 @@ public class PayPayService {
 
         switch (res.data().status()) {
             case "COMPLETED" -> completePayment(payment, res.data().paymentId());
-            case "CANCELED" -> {
-                payment.changeStatus(EnumPaymentStatus.CANCELED);
-                paymentRepository.save(payment);
-            }
-            case "FAILED", "EXPIRED" -> {
-                payment.changeStatus(EnumPaymentStatus.FAILED);
-                paymentRepository.save(payment);
-            }
+            case "CANCELED" -> failPayment(payment, EnumPaymentStatus.CANCELED);
+            case "FAILED", "EXPIRED" -> failPayment(payment, EnumPaymentStatus.FAILED);
             default -> {
                 // CREATED, AUTHORIZED 등은 아직 진행 중이므로 결제대기로 둔다.
             }
