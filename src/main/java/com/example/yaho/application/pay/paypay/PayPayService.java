@@ -93,7 +93,6 @@ public class PayPayService {
         paymentRepository.save(Payment.builder()
                 .order(order)
                 .paymentAmount(paymentAmount)
-                .totalPrice(order.getTotalPrice())
                 .tid(res.data().codeId())
                 .merchantPaymentId(merchantPaymentId)
                 .build());

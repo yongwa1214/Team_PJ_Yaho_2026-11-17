@@ -113,9 +113,9 @@ public class OrderService {
                 unitPrice += option.getOptionPrice();
             }
 
-            int menuTotalPrice = unitPrice * cart.getQuantity();
-            menuSum += menuTotalPrice;
-            lines.add(new OrderLine(cart, menuTotalPrice));
+            int lineTotalPrice = unitPrice * cart.getQuantity();
+            menuSum += lineTotalPrice;
+            lines.add(new OrderLine(cart, lineTotalPrice));
         }
 
         if (menuSum < store.getMinOrderPrice()) {
@@ -157,8 +157,8 @@ public class OrderService {
                     .menuId(cart.getMenu().getMenuId())
                     .menuName(cart.getMenu().getMenuName())
                     .menuAmount(cart.getQuantity())
-                    .menuTotalPrice(line.menuTotalPrice())
-                    .price(cart.getMenu().getPrice())
+                    .lineTotalPrice(line.lineTotalPrice())
+                    .basePrice(cart.getMenu().getPrice())
                     .build());
             orderOptionRepository.saveAll(cart.getOptions().stream()
                     .map(cartOption -> OrderOption.builder()
@@ -348,8 +348,8 @@ public class OrderService {
                         .menuName(orderMenu.getMenuName())
                         .menuImage(imageByMenuId.get(orderMenu.getMenuId()))
                         .menuAmount(orderMenu.getMenuAmount())
-                        .price(orderMenu.getPrice())
-                        .menuTotalPrice(orderMenu.getMenuTotalPrice())
+                        .basePrice(orderMenu.getBasePrice())
+                        .lineTotalPrice(orderMenu.getLineTotalPrice())
                         .options(optionsByOmId.getOrDefault(orderMenu.getOmId(), List.of()).stream()
                                 .map(option -> OrderOptionDto.builder()
                                         .optionName(option.getOptionName())
@@ -471,6 +471,6 @@ public class OrderService {
     }
 
     // 검증과 계산을 마친 장바구니 항목 (컨트롤러 밖 중간 과정 객체)
-    private record OrderLine(Cart cart, int menuTotalPrice) {
+    private record OrderLine(Cart cart, int lineTotalPrice) {
     }
 }

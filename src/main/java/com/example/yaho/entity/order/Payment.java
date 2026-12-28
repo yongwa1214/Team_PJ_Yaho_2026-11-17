@@ -25,9 +25,6 @@ public class Payment extends CreatedAt {
     @Column(nullable = false)
     private Integer paymentAmount;
 
-    @Column(nullable = false)
-    private Integer totalPrice;
-
     // EnumPaymentStatus.CodeConverter(autoApply)로 code("01"~"04")가 저장된다.
     @Builder.Default
     @Column(nullable = false, length = 20)

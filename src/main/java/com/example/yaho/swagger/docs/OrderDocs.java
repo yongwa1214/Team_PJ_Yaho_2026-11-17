@@ -47,8 +47,8 @@ public interface OrderDocs {
                   "menuName": "돈코츠 라멘",
                   "menuImage": "ramen.jpg",
                   "menuAmount": 2,
-                  "price": 980,
-                  "menuTotalPrice": 2560,
+                  "basePrice": 980,
+                  "lineTotalPrice": 2560,
                   "options": [
                     { "optionName": "차슈 추가", "optionPrice": 200 },
                     { "optionName": "면 곱빼기", "optionPrice": 100 }
