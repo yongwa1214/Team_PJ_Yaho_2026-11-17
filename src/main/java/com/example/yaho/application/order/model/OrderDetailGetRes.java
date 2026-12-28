@@ -15,6 +15,9 @@ public class OrderDetailGetRes {
     private Long orderId;
     private Long storeId;
     private String storeName;
+    private String storePhone;
+    // 취소하지 않은 주문은 null
+    private OrderRefundDto refund;
     private LocalDateTime createdAt;
     private EnumOrderStatus orderStatus;
     private EnumFulfillmentType fulfillmentType;

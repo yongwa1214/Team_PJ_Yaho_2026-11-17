@@ -12,33 +12,41 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import jakarta.persistence.LockModeType;
+import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.Optional;
 
 public interface OrderRepository extends JpaRepository<Order, Long> {
 
     // 가게 이미지까지 한 번에 가져온다. (ManyToOne fetch join은 페이징과 함께 써도 안전하다)
-    @Query(value = "SELECT o FROM Order o JOIN FETCH o.store WHERE o.user.userId = :userId",
-            countQuery = "SELECT COUNT(o) FROM Order o WHERE o.user.userId = :userId")
-    Page<Order> findPageByUserId(@Param("userId") Long userId, Pageable pageable);
+    // 기간은 from 이상 to 미만이다.
+    @Query(value = "SELECT o FROM Order o JOIN FETCH o.store WHERE o.user.userId = :userId"
+            + " AND o.createdAt >= :from AND o.createdAt < :to",
+            countQuery = "SELECT COUNT(o) FROM Order o WHERE o.user.userId = :userId"
+            + " AND o.createdAt >= :from AND o.createdAt < :to")
+    Page<Order> findPageByUserId(@Param("userId") Long userId
+                               , @Param("from") LocalDateTime from
+                               , @Param("to") LocalDateTime to
+                               , Pageable pageable);
 
-    // 가게의 주문 목록. 결제가 완료된 주문만 조회한다. (결제 전 주문은 사장에게 보이지 않는다)
-    @Query(value = "SELECT o FROM Order o WHERE o.store.storeId = :storeId"
-            + " AND EXISTS (SELECT p FROM Payment p WHERE p.order.orderId = o.orderId AND p.paymentStatus = :paid)",
-            countQuery = "SELECT COUNT(o) FROM Order o WHERE o.store.storeId = :storeId"
-            + " AND EXISTS (SELECT p FROM Payment p WHERE p.order.orderId = o.orderId AND p.paymentStatus = :paid)")
-    Page<Order> findPageByStoreId(@Param("storeId") Long storeId
-                                , @Param("paid") EnumPaymentStatus paid
-                                , Pageable pageable);
+    // 가게의 주문 목록. 결제된 적이 있는 주문만 조회한다. (결제 전 주문은 사장에게 보이지 않는다)
+    @Query(value = "SELECT o FROM Order o WHERE o.store.storeId = :storeId AND o.orderStatus IN :orderStatuses"
+            + " AND o.createdAt >= :from AND o.createdAt < :to"
+            + " AND EXISTS (SELECT p FROM Payment p WHERE p.order.orderId = o.orderId AND p.paymentStatus IN :paid)",
+            countQuery = "SELECT COUNT(o) FROM Order o WHERE o.store.storeId = :storeId AND o.orderStatus IN :orderStatuses"
+            + " AND o.createdAt >= :from AND o.createdAt < :to"
+            + " AND EXISTS (SELECT p FROM Payment p WHERE p.order.orderId = o.orderId AND p.paymentStatus IN :paid)")
+    Page<Order> findPageByStore(@Param("storeId") Long storeId
+                              , @Param("orderStatuses") Collection<EnumOrderStatus> orderStatuses
+                              , @Param("from") LocalDateTime from
+                              , @Param("to") LocalDateTime to
+                              , @Param("paid") Collection<EnumPaymentStatus> paid
+                              , Pageable pageable);
 
-    // 가게의 주문 목록을 주문 상태로 걸러 조회한다. 결제가 완료된 주문만 조회한다.
-    @Query(value = "SELECT o FROM Order o WHERE o.store.storeId = :storeId AND o.orderStatus = :orderStatus"
-            + " AND EXISTS (SELECT p FROM Payment p WHERE p.order.orderId = o.orderId AND p.paymentStatus = :paid)",
-            countQuery = "SELECT COUNT(o) FROM Order o WHERE o.store.storeId = :storeId AND o.orderStatus = :orderStatus"
-            + " AND EXISTS (SELECT p FROM Payment p WHERE p.order.orderId = o.orderId AND p.paymentStatus = :paid)")
-    Page<Order> findPageByStoreIdAndOrderStatus(@Param("storeId") Long storeId
-                                              , @Param("orderStatus") EnumOrderStatus orderStatus
-                                              , @Param("paid") EnumPaymentStatus paid
-                                              , Pageable pageable);
+    // 해당 상태 결제의 금액 합계
+    @Query("SELECT COALESCE(SUM(p.paymentAmount), 0) FROM Payment p"
+            + " WHERE p.order.orderId = :orderId AND p.paymentStatus = :status")
+    long sumPaymentAmount(@Param("orderId") Long orderId, @Param("status") EnumPaymentStatus status);
 
     // 본인 주문만 조회한다. 남의 주문이면 비어 있다.
     @Query("SELECT o FROM Order o JOIN FETCH o.store WHERE o.orderId = :orderId AND o.user.userId = :userId")

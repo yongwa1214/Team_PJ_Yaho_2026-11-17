@@ -13,6 +13,8 @@ import com.example.yaho.application.order.model.OrderPatchReq;
 import com.example.yaho.application.order.model.OrderPatchRes;
 import com.example.yaho.application.order.model.OrderPostReq;
 import com.example.yaho.application.order.model.OrderPostRes;
+import com.example.yaho.application.order.model.OrderRefundDto;
+import com.example.yaho.application.pay.paypay.PayPayRefundService;
 import com.example.yaho.application.order.model.OrderStoreGetReq;
 import com.example.yaho.application.order.model.OrderStoreGetRes;
 import com.example.yaho.application.order.model.OrderStoreListDto;
@@ -48,7 +50,12 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.YearMonth;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Objects;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -60,6 +67,11 @@ public class OrderService {
 
     // 직접수령 주문의 포장비
     public static final int PACKING_FEE = 200;
+    // 포인트 사용 단위
+    private static final int POINT_UNIT = 100;
+    // 기간 조건이 없을 때 쓰는 범위
+    private static final LocalDateTime MIN_DATE_TIME = LocalDate.of(1970, 1, 1).atStartOfDay();
+    private static final LocalDateTime MAX_DATE_TIME = LocalDate.of(9999, 1, 1).atStartOfDay();
 
     private final OrderRepository orderRepository;
     private final OrderMenuRepository orderMenuRepository;
@@ -70,6 +82,7 @@ public class OrderService {
     private final StoreRepository storeRepository;
     private final ConstComment constComment;
     private final ApplicationEventPublisher eventPublisher;
+    private final PayPayRefundService payPayRefundService;
 
     // 로그인 사용자의 장바구니로 주문을 생성한다. 금액은 DB의 현재 가격으로 서버에서 계산한다.
     // 사용 포인트는 주문 생성 때 차감한다. 결제 완료 전이므로 장바구니는 건드리지 않는다.
@@ -131,6 +144,9 @@ public class OrderService {
         int totalPrice = menuSum + extraFee;
         int pointAmount = req.getPointAmount() == null ? 0 : req.getPointAmount();
         int userPoint = user.getPoint() == null ? 0 : user.getPoint();
+        if (pointAmount % POINT_UNIT != 0) {
+            throw new BusinessException(ErrorCode.POINT_INVALID_UNIT);
+        }
         if (pointAmount > userPoint) {
             throw new BusinessException(ErrorCode.POINT_NOT_ENOUGH);
         }
@@ -191,7 +207,7 @@ public class OrderService {
 
     // 로그인 사용자의 주문 목록을 최신순으로 조회한다. 한 페이지 건수는 ConstComment.needForViewCount다.
     @Transactional(readOnly = true)
-    public OrderGetRes getOrders(Integer page, JwtUserDetails jwtUserDetails) {
+    public OrderGetRes getOrders(Integer page, String month, JwtUserDetails jwtUserDetails) {
         if (jwtUserDetails == null) {
             throw new BusinessException(ErrorCode.LOGIN_REQUIRED);
         }
@@ -203,7 +219,12 @@ public class OrderService {
         // startIndex가 0이 아니어도 Spring Data의 페이지 번호는 0부터 시작한다.
         PageRequest pageRequest = PageRequest.of(pageNo - constComment.startIndex, constComment.needForViewCount,
                 Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by(Sort.Direction.DESC, "orderId")));
-        Page<Order> orderPage = orderRepository.findPageByUserId(jwtUserDetails.getUserId(), pageRequest);
+        // month("2026-12")를 생략하면 전체 기간이다.
+        YearMonth yearMonth = toYearMonth(month);
+        Page<Order> orderPage = orderRepository.findPageByUserId(jwtUserDetails.getUserId(),
+                yearMonth == null ? MIN_DATE_TIME : yearMonth.atDay(1).atStartOfDay(),
+                yearMonth == null ? MAX_DATE_TIME : yearMonth.plusMonths(1).atDay(1).atStartOfDay(),
+                pageRequest);
 
         // 메뉴 요약은 주문별로 조회하지 않고 한 번에 가져와 묶는다.
         Map<Long, List<OrderMenu>> menusByOrderId = orderPage.isEmpty() ? Map.of()
@@ -283,15 +304,27 @@ public class OrderService {
         if (pageNo < constComment.startIndex) {
             throw new BusinessException(ErrorCode.INVALID_ORDER_REQUEST);
         }
-        EnumOrderStatus statusFilter = toOrderStatus(req.getOrderStatus());
+        // 상태를 여러 개 보낼 수 있다. 없으면 전체
+        List<EnumOrderStatus> statuses = req.getOrderStatus() == null ? List.of()
+                : req.getOrderStatus().stream()
+                        .map(this::toOrderStatus)
+                        .filter(Objects::nonNull)
+                        .toList();
+        if (statuses.isEmpty()) {
+            statuses = List.of(EnumOrderStatus.values());
+        }
+        // 날짜는 시작일과 종료일을 모두 포함한다.
+        if (req.getStartDate() != null && req.getEndDate() != null && req.getStartDate().isAfter(req.getEndDate())) {
+            throw new BusinessException(ErrorCode.INVALID_ORDER_REQUEST);
+        }
+        LocalDateTime from = req.getStartDate() == null ? MIN_DATE_TIME : req.getStartDate().atStartOfDay();
+        LocalDateTime to = req.getEndDate() == null ? MAX_DATE_TIME : req.getEndDate().plusDays(1).atStartOfDay();
 
         // startIndex가 0이 아니어도 Spring Data의 페이지 번호는 0부터 시작한다.
         PageRequest pageRequest = PageRequest.of(pageNo - constComment.startIndex, constComment.needForViewCount,
                 Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by(Sort.Direction.DESC, "orderId")));
-        Page<Order> orderPage = statusFilter == null
-                ? orderRepository.findPageByStoreId(storeId, EnumPaymentStatus.COMPLETED, pageRequest)
-                : orderRepository.findPageByStoreIdAndOrderStatus(
-                        storeId, statusFilter, EnumPaymentStatus.COMPLETED, pageRequest);
+        Page<Order> orderPage = orderRepository.findPageByStore(storeId, statuses, from, to,
+                List.of(EnumPaymentStatus.COMPLETED, EnumPaymentStatus.REFUNDED), pageRequest);
 
         // 메뉴 요약은 주문별로 조회하지 않고 한 번에 가져와 묶는다.
         Map<Long, List<OrderMenu>> menusByOrderId = orderPage.isEmpty() ? Map.of()
@@ -309,6 +342,9 @@ public class OrderService {
                             .orderStatus(order.getOrderStatus())
                             .fulfillmentType(order.getFulfillmentType())
                             .phone(order.getPhone())
+                            .postcode(order.getAddress() == null ? null : order.getAddress().getPostcode())
+                            .address(order.getAddress() == null ? null : order.getAddress().getAddress())
+                            .addressDetail(order.getAddress() == null ? null : order.getAddress().getAddressDetail())
                             .firstMenuName(menus.isEmpty() ? null : menus.get(0).getMenuName())
                             .menuCount(menus.size())
                             .totalPrice(order.getTotalPrice())
@@ -324,6 +360,28 @@ public class OrderService {
                 .totalElements(orderPage.getTotalElements())
                 .totalPages(orderPage.getTotalPages())
                 .hasNext(orderPage.hasNext())
+                .build();
+    }
+
+    private YearMonth toYearMonth(String month) {
+        if (isBlank(month)) {
+            return null;
+        }
+        try {
+            return YearMonth.parse(month);
+        } catch (DateTimeParseException e) {
+            throw new BusinessException(ErrorCode.INVALID_ORDER_REQUEST);
+        }
+    }
+
+    // 취소한 주문의 환불 정보. 취소하지 않은 주문은 null이다.
+    private OrderRefundDto toRefundInfo(Order order) {
+        if (!EnumOrderStatus.CANCELED.equals(order.getOrderStatus())) {
+            return null;
+        }
+        return OrderRefundDto.builder()
+                .refundAmount(orderRepository.sumPaymentAmount(order.getOrderId(), EnumPaymentStatus.REFUNDED))
+                .returnedPointAmount(order.getPointAmount())
                 .build();
     }
 
@@ -376,6 +434,8 @@ public class OrderService {
                 .orderId(order.getOrderId())
                 .storeId(order.getStore().getStoreId())
                 .storeName(order.getStoreName())
+                .storePhone(order.getStore().getStorePhone())
+                .refund(toRefundInfo(order))
                 .createdAt(order.getCreatedAt())
                 .orderStatus(order.getOrderStatus())
                 .fulfillmentType(order.getFulfillmentType())
@@ -418,7 +478,8 @@ public class OrderService {
         order.recordCancel(EnumCanceledBy.USER, req == null ? null : req.getCancelReason());
 
         // 결제 전 주문은 사장이 신규 주문 알림을 받은 적이 없으므로 결제가 완료된 주문만 알린다.
-        if (orderRepository.existsPaymentByOrderIdAndStatus(orderId, EnumPaymentStatus.COMPLETED)) {
+        if (orderRepository.existsPaymentByOrderIdAndStatus(orderId, EnumPaymentStatus.COMPLETED)
+                || orderRepository.existsPaymentByOrderIdAndStatus(orderId, EnumPaymentStatus.REFUNDED)) {
             publishSse(EnumUserRole.OWNER, SseEventType.ORDER_CANCELLED, order);
         }
         return res;
@@ -487,8 +548,13 @@ public class OrderService {
         }
         order.changeStatus(next);
         // 유저 취소와 사장 거절 모두 여기를 지난다. 결제 실패로 이미 돌려준 포인트는 다시 주지 않는다.
-        if (EnumOrderStatus.CANCELED.equals(next) && isPointHeld(order.getOrderId())) {
-            returnPoint(order);
+        if (EnumOrderStatus.CANCELED.equals(next)) {
+            // 환불하면 결제 상태가 바뀌므로 포인트를 먼저 돌려준다.
+            if (isPointHeld(order.getOrderId())) {
+                returnPoint(order);
+            }
+            // 환불에 실패하면 예외가 나서 취소 전체가 되돌아간다.
+            payPayRefundService.refundCompletedPayments(order.getOrderId());
         }
 
         return OrderPatchRes.builder()

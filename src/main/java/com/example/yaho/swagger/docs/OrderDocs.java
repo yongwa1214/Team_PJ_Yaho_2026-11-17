@@ -34,6 +34,8 @@ public interface OrderDocs {
               "orderId": 25,
               "storeId": 1,
               "storeName": "야호 라멘",
+              "storePhone": "03-1234-5678",
+              "refund": null,
               "createdAt": "2026-12-24T12:30:00",
               "orderStatus": "주문접수",
               "fulfillmentType": "배달",
@@ -102,6 +104,7 @@ public interface OrderDocs {
     @ApiErrors({ErrorCode.INVALID_ORDER_REQUEST, ErrorCode.LOGIN_REQUIRED})
     ResponseEntity<OrderGetRes> getOrders(
             @Parameter(description = "페이지 번호 (0부터 시작). 생략하면 첫 페이지", example = "0") Integer page,
+            @Parameter(description = "조회할 월(yyyy-MM). 생략하면 전체 기간", example = "2026-12") String month,
             JwtUserDetails jwtUserDetails);
 
     @Operation(tags = SwaggerTags.ORDER_USER, summary = "내 주문 상세 조회",
@@ -124,7 +127,7 @@ public interface OrderDocs {
                     - 배달이면 `postcode`와 `address`가 필수입니다.
                     - `pointAmount`를 생략하면 포인트를 사용하지 않습니다.
                     - 주문 후 응답의 `orderId`로 PayPay 결제 코드 생성 API를 호출합니다.
-                    - 사용한 포인트는 주문 생성 때 차감하며, 취소하거나 결제에 실패하면 돌려줍니다. 메뉴 금액까지만 사용할 수 있습니다.
+                    - 사용한 포인트는 주문 생성 때 차감하며, 취소하거나 결제에 실패하면 돌려줍니다. 100P 단위로 메뉴 금액까지만 사용할 수 있습니다.
                     - `riderRequest`는 배달, `pickupTime`은 직접수령 주문에만 저장합니다.
                     - 이 시점에는 장바구니가 바뀌지 않습니다.
                     """,
@@ -165,6 +168,7 @@ public interface OrderDocs {
             ErrorCode.MIN_ORDER_PRICE_NOT_MET,
             ErrorCode.POINT_NOT_ENOUGH,
             ErrorCode.POINT_EXCEEDS_MENU_PRICE,
+            ErrorCode.POINT_INVALID_UNIT,
             ErrorCode.LOGIN_REQUIRED,
             ErrorCode.ACCESS_DENIED,
             ErrorCode.USER_NOT_FOUND
@@ -186,7 +190,8 @@ public interface OrderDocs {
                       "orderId": 25,
                       "orderStatus": "취소"
                     }""")))
-    @ApiErrors({ErrorCode.LOGIN_REQUIRED, ErrorCode.ORDER_NOT_FOUND, ErrorCode.INVALID_ORDER_STATUS_CHANGE})
+    @ApiErrors({ErrorCode.LOGIN_REQUIRED, ErrorCode.ORDER_NOT_FOUND, ErrorCode.INVALID_ORDER_STATUS_CHANGE,
+            ErrorCode.PAYPAY_REFUND_FAILED})
     ResponseEntity<OrderPatchRes> cancelOrder(@Parameter(description = "주문 ID", example = "25") Long orderId,
                                               OrderCancelPatchReq req,
                                               JwtUserDetails jwtUserDetails);
@@ -197,8 +202,13 @@ public interface OrderDocs {
             parameters = {
                     @Parameter(name = "page", in = ParameterIn.QUERY, description = "페이지 번호 (0부터 시작). 생략하면 첫 페이지",
                             schema = @Schema(type = "integer"), example = "0"),
-                    @Parameter(name = "orderStatus", in = ParameterIn.QUERY, description = "주문 상태. 생략하면 전체 조회",
-                            schema = @Schema(type = "string", allowableValues = {"주문접수", "조리중", "완료", "취소"}))
+                    @Parameter(name = "orderStatus", in = ParameterIn.QUERY,
+                            description = "주문 상태. 여러 개를 보낼 수 있으며(쉼표 구분) 생략하면 전체 조회",
+                            schema = @Schema(type = "string"), example = "주문접수,조리중"),
+                    @Parameter(name = "startDate", in = ParameterIn.QUERY, description = "시작일(yyyy-MM-dd, 포함)",
+                            schema = @Schema(type = "string", format = "date"), example = "2026-12-01"),
+                    @Parameter(name = "endDate", in = ParameterIn.QUERY, description = "종료일(yyyy-MM-dd, 포함)",
+                            schema = @Schema(type = "string", format = "date"), example = "2026-12-31")
             })
     @ApiResponse(responseCode = "200", description = "조회 성공", content = @Content(mediaType = APPLICATION_JSON_VALUE,
             schema = @Schema(implementation = OrderStoreGetRes.class),
@@ -211,6 +221,9 @@ public interface OrderDocs {
                           "orderStatus": "주문접수",
                           "fulfillmentType": "배달",
                           "phone": "010-1234-5678",
+                          "postcode": "160-0023",
+                          "address": "도쿄도 신주쿠구 니시신주쿠 2-8-1",
+                          "addressDetail": "301호",
                           "firstMenuName": "돈코츠 라멘",
                           "menuCount": 1,
                           "totalPrice": 2860,
@@ -270,7 +283,8 @@ public interface OrderDocs {
     @ApiErrors(value = {
             ErrorCode.LOGIN_REQUIRED,
             ErrorCode.ORDER_NOT_FOUND,
-            ErrorCode.INVALID_ORDER_STATUS_CHANGE
+            ErrorCode.INVALID_ORDER_STATUS_CHANGE,
+            ErrorCode.PAYPAY_REFUND_FAILED
     }, badRequest = "주문 상태는 필수입니다.")
     ResponseEntity<OrderPatchRes> patchOrderStatus(@Parameter(description = "주문 ID", example = "25") Long orderId,
                                                    OrderPatchReq req,

@@ -35,8 +35,9 @@ public class OrderController implements OrderDocs {
     // 내 주문 목록. page는 startIndex부터 시작하며 생략하면 첫 페이지다.
     @GetMapping
     public ResponseEntity<OrderGetRes> getOrders(@RequestParam(required = false) Integer page
+                                               , @RequestParam(required = false) String month
                                                , @AuthenticationPrincipal JwtUserDetails jwtUserDetails) {
-        return ResponseEntity.ok(orderService.getOrders(page, jwtUserDetails));
+        return ResponseEntity.ok(orderService.getOrders(page, month, jwtUserDetails));
     }
 
     // 내 주문 상세. 다른 사용자의 주문이면 404로 응답한다.

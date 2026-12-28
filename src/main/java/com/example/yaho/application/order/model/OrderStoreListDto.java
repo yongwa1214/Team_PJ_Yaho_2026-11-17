@@ -16,6 +16,10 @@ public class OrderStoreListDto {
     private EnumOrderStatus orderStatus;
     private EnumFulfillmentType fulfillmentType;
     private String phone;
+    // 배달 주소. 직접수령이면 null일 수 있다.
+    private String postcode;
+    private String address;
+    private String addressDetail;
     // 첫 번째 메뉴명과 전체 메뉴 종류 수 (예: "치킨 외 2건"은 화면에서 조합)
     private String firstMenuName;
     private Integer menuCount;

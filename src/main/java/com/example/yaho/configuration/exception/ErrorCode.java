@@ -25,6 +25,8 @@ public enum ErrorCode {
     MIN_ORDER_PRICE_NOT_MET(HttpStatus.BAD_REQUEST, "최소 주문 금액을 충족하지 않습니다."),
     POINT_NOT_ENOUGH(HttpStatus.BAD_REQUEST, "보유 포인트가 부족합니다."),
     POINT_EXCEEDS_MENU_PRICE(HttpStatus.BAD_REQUEST, "포인트는 메뉴 금액까지만 사용할 수 있습니다."),
+    POINT_INVALID_UNIT(HttpStatus.BAD_REQUEST, "포인트는 100P 단위로 사용할 수 있습니다."),
+    PAYPAY_REFUND_FAILED(HttpStatus.BAD_GATEWAY, "결제 환불에 실패했습니다. 잠시 후 다시 시도해 주세요."),
     INVALID_ORDER_STATUS_CHANGE(HttpStatus.CONFLICT, "변경할 수 없는 주문 상태입니다."),
     PAYMENT_NOT_AVAILABLE(HttpStatus.CONFLICT, "결제할 수 없는 주문입니다."),
     PAYMENT_ALREADY_COMPLETED(HttpStatus.CONFLICT, "이미 결제가 완료된 주문입니다."),
