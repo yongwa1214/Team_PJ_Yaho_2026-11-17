@@ -14,9 +14,9 @@ public class OrderMenuDto {
     // 현재 메뉴의 이미지. 메뉴가 삭제됐거나 이미지가 없으면 null
     private String menuImage;
     private Integer menuAmount;
-    // 주문 시점의 메뉴 단가
-    private Integer price;
+    // 주문 시점의 메뉴 1개 가격 (옵션 제외)
+    private Integer basePrice;
     // 옵션·수량을 반영한 합계
-    private Integer menuTotalPrice;
+    private Integer lineTotalPrice;
     private List<OrderOptionDto> options;
 }

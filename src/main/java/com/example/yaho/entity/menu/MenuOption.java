@@ -41,9 +41,6 @@ public class MenuOption {
     @Column(nullable = false)
     private Integer optionPrice;
 
-    @Column(nullable = false)
-    private Integer taxPrice;
-
     @Builder.Default
     @Column(nullable = false, length = 20)
     @ColumnDefault("'on_sale'")
@@ -57,10 +54,9 @@ public class MenuOption {
         return EnumMenuStatus.DELETED.equals(this.status);
     }
 
-    public void updateOption(String optionName, Integer optionPrice, Integer taxPrice, boolean isRequired) {
+    public void updateOption(String optionName, Integer optionPrice, boolean isRequired) {
         this.optionName = optionName;
         this.optionPrice = optionPrice;
-        this.taxPrice = taxPrice;
         this.isRequired = isRequired;
     }
 }

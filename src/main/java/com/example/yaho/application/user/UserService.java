@@ -4,6 +4,8 @@ import com.example.yaho.application.user.model.*;
 import com.example.yaho.configuration.constants.ConstJwt;
 import com.example.yaho.configuration.enumCode.model.user.EnumLoginType;
 import com.example.yaho.configuration.enumCode.model.user.EnumUserMessage;
+import com.example.yaho.configuration.exception.BusinessException;
+import com.example.yaho.configuration.exception.ErrorCode;
 import com.example.yaho.entity.user.Users;
 import com.example.yaho.configuration.jwt.JwtProvider;
 import com.example.yaho.configuration.jwt.JwtUserDetails;
@@ -64,6 +66,8 @@ public class UserService {
 
     @Transactional
     public void addAddress(Long userId, UserAddressRequestDto requestDto) {
+        String addressName = normalizeAddressName(requestDto.getAddressName());
+        verifyAddressNameNotDuplicated(userId, addressName, null);
         if (requestDto.isDefault()) {
             userMapper.resetDefaultAddress(userId);
         }
@@ -72,7 +76,8 @@ public class UserService {
                 requestDto.getPostcode(),
                 requestDto.getAddress(),
                 requestDto.getAddressDetail(),
-                requestDto.isDefault()
+                requestDto.isDefault(),
+                addressName
         ));
     }
 
@@ -83,6 +88,8 @@ public class UserService {
     @Transactional
     public void updateAddress(Long userId, Long addressId, UserAddressRequestDto requestDto) {
         requireOwnedAddress(userId, addressId);
+        String addressName = normalizeAddressName(requestDto.getAddressName());
+        verifyAddressNameNotDuplicated(userId, addressName, addressId);
         if (requestDto.isDefault()) {
             userMapper.resetDefaultAddress(userId);
         }
@@ -105,6 +112,26 @@ public class UserService {
             if (mostRecentlyUsedAddressId != null) {
                 userMapper.setDefaultAddress(mostRecentlyUsedAddressId, userId);
             }
+        }
+    }
+
+    // 빈 문자열은 unique 제약에 걸리지 않도록 null로 저장한다
+    private String normalizeAddressName(String addressName) {
+        if (addressName == null || addressName.isBlank()) {
+            return null;
+        }
+        return addressName.strip();
+    }
+
+    private void verifyAddressNameNotDuplicated(Long userId, String addressName, Long excludedAddressId) {
+        if (addressName == null) {
+            return;
+        }
+        boolean duplicated = userMapper.findUserAddressesByUserId(userId).stream()
+                .anyMatch(saved -> addressName.equals(saved.getAddressName())
+                        && !saved.getAddressId().equals(excludedAddressId));
+        if (duplicated) {
+            throw new BusinessException(ErrorCode.ADDRESS_NAME_DUPLICATED);
         }
     }
 

@@ -9,7 +9,6 @@ import com.example.yaho.application.menu.model.menu.MenuItemGetRes;
 import com.example.yaho.application.menu.model.option.MenuOptionGetParentsRes;
 import com.example.yaho.application.menu.model.option.MenuOptionChildGetRes;
 import com.example.yaho.application.menu.model.category.MenuCategoryPostReq;
-import com.example.yaho.application.menu.model.category.MenuCategoryGetRes;
 import com.example.yaho.application.menu.model.category.MenuCategoryPatchReq;
 import com.example.yaho.application.menu.model.category.MenuCategoryOrderPatchReq;
 import com.example.yaho.application.menu.model.option.MenuOptionDto;
@@ -20,6 +19,8 @@ import com.example.yaho.application.cart.CartService;
 import com.example.yaho.application.store.StoreRepository;
 import com.example.yaho.configuration.exception.BusinessException;
 import com.example.yaho.configuration.exception.ErrorCode;
+import com.example.yaho.application.menu.model.menu.MenuRecommendationGetRes;
+import com.example.yaho.configuration.enumCode.model.menu.EnumMenuCategoryTag;
 import com.example.yaho.configuration.enumCode.model.menu.EnumMenuStatus;
 import com.example.yaho.configuration.enumCode.model.user.EnumUserRole;
 import com.example.yaho.configuration.jwt.JwtUserDetails;
@@ -30,6 +31,7 @@ import com.example.yaho.entity.menu.MenuCategory;
 import com.example.yaho.entity.menu.MenuOption;
 import com.example.yaho.entity.store.Store;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -37,6 +39,8 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.LinkedHashMap;
@@ -49,6 +53,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class MenuService {
@@ -58,6 +63,7 @@ public class MenuService {
     private final StoreRepository storeRepository;
     private final ImgUploadManager imgUploadManager;
     private final ConstFile constFile;
+    private final MenuImageResizer menuImageResizer;
     private final CartService cartService;
 
     // 유저에게는 판매중/품절만, 사장에게는 숨김까지 보인다. DELETED는 어디에도 노출되지 않는다.
@@ -75,20 +81,26 @@ public class MenuService {
     }
 
     @Transactional(readOnly = true)
-    public List<MenuCategoryGetRes> getUserStoreCategories(Long storeId) {
-        verifyStoreExists(storeId);
-        return findStoreCategories(storeId).stream()
-                .map(category -> new MenuCategoryGetRes(
-                        category.getMcId(),
-                        category.getCategoryName(),
-                        category.getSortOrder()))
-                .toList();
-    }
-
-    @Transactional(readOnly = true)
     public MenuGetRes getOwnerStoreMenus(Long storeId, JwtUserDetails user) {
         verifyStoreOwner(storeId, user);
         return getStoreMenus(storeId, OWNER_VISIBLE_STATUSES);
+    }
+
+    // 장바구니 추천: 판매중인 사이드, 음료 메뉴만 반환한다.
+    @Transactional(readOnly = true)
+    public MenuRecommendationGetRes getStoreRecommendationMenus(Long storeId) {
+        verifyStoreExists(storeId);
+        List<Menu> menus = menuRepository.findAllByStoreIdAndStatusAndMcTagIn(storeId, EnumMenuStatus.ON_SALE,
+                List.of(EnumMenuCategoryTag.SIDE, EnumMenuCategoryTag.DRINK));
+        return new MenuRecommendationGetRes(storeId,
+                toMenuItemResList(filterByTag(menus, EnumMenuCategoryTag.SIDE)),
+                toMenuItemResList(filterByTag(menus, EnumMenuCategoryTag.DRINK)));
+    }
+
+    private List<Menu> filterByTag(List<Menu> menus, EnumMenuCategoryTag tag) {
+        return menus.stream()
+                .filter(menu -> tag.equals(menu.getMenuCategory().getMcTag()))
+                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -118,6 +130,7 @@ public class MenuService {
                         category.getMcId(),
                         category.getCategoryName(),
                         category.getSortOrder(),
+                        category.getMcTag(),
                         toMenuItemResList(menusByCategory.getOrDefault(category.getMcId(), List.of()))
                 ))
                 .toList();
@@ -132,9 +145,9 @@ public class MenuService {
                         menu.getMenuName(),
                         menu.getMenuDescription(),
                         menu.getPrice(),
-                        menu.getTaxPrice(),
                         toMenuImageUrl(menu.getMenuId(), menu.getMenuImage()),
-                        menu.getStatus()
+                        menu.getStatus(),
+                        menu.isHotMenu()
                 ))
                 .toList();
     }
@@ -161,14 +174,12 @@ public class MenuService {
                         option.getMoId(),
                         option.getOptionName(),
                         option.getOptionPrice(),
-                        option.getTaxPrice(),
                         option.getIsRequired(),
                         childrenByParentId.getOrDefault(option.getMoId(), List.of()).stream()
                                 .map(child -> new MenuOptionChildGetRes(
                                         child.getMoId(),
                                         child.getOptionName(),
                                         child.getOptionPrice(),
-                                        child.getTaxPrice(),
                                         child.getIsRequired()
                                 ))
                                 .toList()
@@ -180,9 +191,9 @@ public class MenuService {
                 menu.getMenuName(),
                 menu.getMenuDescription(),
                 menu.getPrice(),
-                menu.getTaxPrice(),
                 toMenuImageUrl(menu.getMenuId(), menu.getMenuImage()),
                 menu.getStatus(),
+                menu.isHotMenu(),
                 roots
         );
     }
@@ -203,6 +214,7 @@ public class MenuService {
                 .store(ownerStore)
                 .categoryName(request.categoryName())
                 .sortOrder(sortOrder)
+                .mcTag(request.mcTag())
                 .build());
     }
 
@@ -215,8 +227,8 @@ public class MenuService {
                 .menuName(request.menuName())
                 .menuDescription(request.menuDescription())
                 .price(request.price())
-                .taxPrice(calculateTaxPrice(request.price()))
                 .status(normalizeStatus(request.status()))
+                .hotMenu(Boolean.TRUE.equals(request.hotMenu()))
                 .build());
 
         if (request.options() != null) {
@@ -224,7 +236,7 @@ public class MenuService {
                     savedMenu.getMenuId(), option.optionName(), option.isRequired(), option.children()));
         }
         if (hasFile(img)) {
-            savedMenu.changeImage(imgUploadManager.saveMenuPic(savedMenu.getMenuId(), img));
+            savedMenu.changeImage(saveMenuImage(savedMenu.getMenuId(), img));
         }
     }
 
@@ -266,7 +278,6 @@ public class MenuService {
                 .menuId(menuId)
                 .optionName(optionName)
                 .optionPrice(0)
-                .taxPrice(calculateTaxPrice(0))
                 .isRequired(isRequired)
                 .build());
         if (children == null || children.isEmpty()) {
@@ -283,9 +294,68 @@ public class MenuService {
                 .parent(parent)
                 .optionName(optionName)
                 .optionPrice(optionPrice)
-                .taxPrice(calculateTaxPrice(optionPrice))
                 .isRequired(false)
                 .build();
+    }
+
+    // 메뉴 복사: 옵션과 이미지까지 복사한다. 수정 전에 노출되지 않도록 숨김 상태로 만든다.
+    @Transactional
+    public void copyMenu(Long menuId, JwtUserDetails user) {
+        Menu source = getOwnedMenu(menuId, user);
+        String suffix = " (복사)";
+        String name = source.getMenuName();
+        Menu copy = menuRepository.save(Menu.builder()
+                .menuCategory(source.getMenuCategory())
+                .store(source.getStore())
+                .menuName(name.substring(0, Math.min(name.length(), 100 - suffix.length())) + suffix)
+                .menuDescription(source.getMenuDescription())
+                .price(source.getPrice())
+                .status(EnumMenuStatus.HIDDEN)
+                .build());
+        copyMenuOptions(source.getMenuId(), copy.getMenuId());
+        copy.changeImage(copyMenuImage(source, copy.getMenuId()));
+    }
+
+    // 부모 옵션은 항상 자식보다 먼저 저장되어 moId가 작으므로, moId 순서대로 복사하면 된다.
+    private void copyMenuOptions(Long sourceMenuId, Long targetMenuId) {
+        Map<Long, MenuOption> copies = new LinkedHashMap<>();
+        menuOptionRepository.findAllWithParentByMenuIdAndStatusNot(sourceMenuId, EnumMenuStatus.DELETED)
+                .forEach(option -> copies.put(option.getMoId(), menuOptionRepository.save(MenuOption.builder()
+                        .menuId(targetMenuId)
+                        .parent(option.getParent() == null ? null : copies.get(option.getParent().getMoId()))
+                        .optionName(option.getOptionName())
+                        .optionPrice(option.getOptionPrice())
+                        .isRequired(option.getIsRequired())
+                        .status(option.getStatus())
+                        .build())));
+    }
+
+    // 원본 이미지가 없거나 복사에 실패하면 이미지 없이 복사한다.
+    private String copyMenuImage(Menu source, Long targetMenuId) {
+        String fileName = source.getMenuImage();
+        if (fileName == null || fileName.isBlank()) {
+            return null;
+        }
+        try {
+            Path targetDirectory = menuImageDirectory(targetMenuId);
+            Files.createDirectories(targetDirectory);
+            Files.copy(menuImageDirectory(source.getMenuId()).resolve(fileName), targetDirectory.resolve(fileName));
+            return fileName;
+        } catch (IOException e) {
+            log.warn("메뉴 이미지 복사에 실패했습니다. menuId={}", source.getMenuId(), e);
+            return null;
+        }
+    }
+
+    private String saveMenuImage(Long menuId, MultipartFile img) {
+        String fileName = imgUploadManager.saveMenuPic(menuId, img);
+        menuImageResizer.resize(menuImageDirectory(menuId).resolve(fileName));
+        return fileName;
+    }
+
+    private Path menuImageDirectory(Long menuId) {
+        return Paths.get(constFile.getUploadDirectory(), constFile.getMenuPic(), menuId.toString())
+                .toAbsolutePath().normalize();
     }
 
     // PUT
@@ -295,14 +365,17 @@ public class MenuService {
         MenuCategory category = getOwnedCategory(request.mcId(), user);
         EnumMenuStatus status = normalizeStatus(request.status());
 
+        // hotMenu를 보내지 않으면 기존 값을 유지한다.
+        boolean hotMenu = request.hotMenu() == null ? menu.isHotMenu() : request.hotMenu();
+
         menu.update(category, request.menuName(), request.menuDescription(), request.price(),
-                calculateTaxPrice(request.price()), status);
+                status, hotMenu);
         if (EnumMenuStatus.HIDDEN.equals(status)) {
             cartService.deleteCartsByMenuIds(List.of(menu.getMenuId()));
         }
         if (hasFile(img)) {
             String oldImage = menu.getMenuImage();
-            menu.changeImage(imgUploadManager.saveMenuPic(menu.getMenuId(), img));
+            menu.changeImage(saveMenuImage(menu.getMenuId(), img));
             if (oldImage != null && !oldImage.isBlank()) {
                 // 롤백되면 기존 이미지가 남아야 하므로 커밋 이후에 지운다.
                 Long menuId = menu.getMenuId();
@@ -331,7 +404,6 @@ public class MenuService {
         option.updateOption(
                 request.optionName(),
                 optionPrice,
-                calculateTaxPrice(optionPrice),
                 isParent && request.isRequired()
         );
     }
@@ -350,6 +422,10 @@ public class MenuService {
     public void updateMenuCategory(MenuCategoryPatchReq request, JwtUserDetails user) {
         MenuCategory category = getOwnedCategory(request.mcId(), user);
         category.changeCategoryName(request.categoryName());
+        // mcTag를 보내지 않으면 기존 값을 유지한다.
+        if (request.mcTag() != null) {
+            category.changeMcTag(request.mcTag());
+        }
     }
 
     @Transactional
@@ -394,20 +470,18 @@ public class MenuService {
     // 모든 삭제 API는 사용자(OWNER) 검증을 가장 먼저 수행한다.
     // 요청 중 하나라도 존재하지 않거나 본인 가게 소유가 아니면 전체를 롤백한다.
 
-    // 카테고리 삭제: 소속 메뉴는 숨김 처리하고 카테고리 연결(FK)을 끊은 뒤, 카테고리를 실제 삭제한다.
+    // 카테고리 삭제: 메뉴가 있는 카테고리는 삭제할 수 없다. 삭제된(DELETED) 메뉴는 연결(FK)만 끊는다.
     @Transactional
     public void deleteMenuCategories(List<Long> mcIds, JwtUserDetails user) {
         Store ownerStore = getOwnerStore(user);
         Set<Long> ids = distinctIds(mcIds, ErrorCode.INVALID_MENU_CATEGORY);
         List<MenuCategory> categories = getOwnedCategories(ids, ownerStore);
 
-        // 삭제된 메뉴는 DELETED 상태를 유지하고, 나머지는 HIDDEN으로 바꾼다. FK는 모두 끊는다.
+        // 숨김·품절 메뉴도 메뉴가 있는 것으로 본다.
         List<Menu> menus = menuRepository.findAllByMenuCategory_McIdIn(ids);
-        List<Menu> hideTargets = menus.stream()
-                .filter(menu -> !menu.isDeleted())
-                .toList();
-        hideTargets.forEach(Menu::hide);
-        cartService.deleteCartsByMenuIds(hideTargets.stream().map(Menu::getMenuId).toList());
+        if (menus.stream().anyMatch(menu -> !menu.isDeleted())) {
+            throw new BusinessException(ErrorCode.MENU_CATEGORY_NOT_EMPTY);
+        }
         menus.forEach(Menu::detachCategory);
         menuRepository.flush();
 
@@ -554,10 +628,6 @@ public class MenuService {
             throw new BusinessException(ErrorCode.INVALID_MENU_UPDATE);
         }
         return status;
-    }
-
-    private int calculateTaxPrice(Integer price) {
-        return (int) Math.round(price * 0.1);
     }
 
     private boolean hasFile(MultipartFile file) {

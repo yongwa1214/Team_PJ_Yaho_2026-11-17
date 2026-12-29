@@ -3,6 +3,8 @@ package com.example.yaho.application.pay.paypay;
 import com.example.yaho.application.pay.paypay.model.CreateCodeReq;
 import com.example.yaho.application.pay.paypay.model.CreateCodeRes;
 import com.example.yaho.application.pay.paypay.model.GetPaymentRes;
+import com.example.yaho.application.pay.paypay.model.RefundReq;
+import com.example.yaho.application.pay.paypay.model.RefundRes;
 import com.example.yaho.configuration.feignclient.PayPayClientConfiguration;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,4 +23,7 @@ public interface PayPayFeignController {
 
     @GetMapping(value = "/v2/codes/payments/{merchantPaymentId}")
     GetPaymentRes getPayment(@PathVariable("merchantPaymentId") String merchantPaymentId);
+
+    @PostMapping(value = "/v2/refunds")
+    RefundRes refund(@RequestBody RefundReq request);
 }

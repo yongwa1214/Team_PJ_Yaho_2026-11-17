@@ -1,7 +1,7 @@
 package com.example.yaho.application.map;
 
 import com.example.yaho.application.map.model.NominatimResponseDto;
-import com.example.yaho.swagger.MapDocs;
+import com.example.yaho.swagger.docs.MapDocs;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;

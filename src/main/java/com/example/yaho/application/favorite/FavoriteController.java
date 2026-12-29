@@ -3,7 +3,7 @@ package com.example.yaho.application.favorite;
 
 import com.example.yaho.application.favorite.model.FavoriteRequestDto;
 import com.example.yaho.configuration.jwt.JwtUserDetails;
-import com.example.yaho.swagger.FavoriteDocs;
+import com.example.yaho.swagger.docs.FavoriteDocs;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

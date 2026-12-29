@@ -1,5 +1,8 @@
+package com.example.yaho.swagger.docs;
 
-package com.example.yaho.swagger;
+import com.example.yaho.swagger.annotation.ApiErrors;
+import com.example.yaho.swagger.form.MultipartForms;
+import com.example.yaho.swagger.constants.SwaggerTags;
 
 import com.example.yaho.application.store.model.GetStoreDetailRes;
 import com.example.yaho.application.store.model.GetStoreResOwner;
@@ -103,7 +106,9 @@ public interface StoreDocs {
                       "minOrderPrice": 1000,
                       "deliveryFee": 300,
                       "isOpen": true,
-                      "isPickup": true
+                      "isPickup": true,
+                      "holidayNotice": "매주 월요일 휴무",
+                      "openDate": "2026-12-01"
                     }""")))
     @ApiErrors(badRequest = "가게 정보가 없습니다.")
     ResponseEntity<?> getStoreDetail(@Parameter(description = "가게 ID", example = "1") Long storeId);
@@ -214,12 +219,13 @@ public interface StoreDocs {
     ResponseEntity<?> updateStoreEvent(PostStoreEventReq req, JwtUserDetails jwtUserDetails);
 
     @Operation(tags = SwaggerTags.STORE_OWNER, summary = "가게 영업 상태 변경",
-            description = "내 가게를 영업중(`true`) 또는 영업 종료(`false`)로 바꿉니다. 영업중이 아니면 유저가 주문할 수 없습니다.",
+            description = "내 가게를 영업중(`true`) 또는 영업 종료(`false`)로 바꿉니다. 영업중이 아니면 유저가 주문할 수 없습니다. `isPickup`으로 방문 수령 가능 여부를 바꿉니다. `false`면 직접수령 주문을 받지 않습니다. 둘 중 하나 이상을 보내며, 생략한 값은 유지합니다.",
             requestBody = @RequestBody(required = true, content = @Content(mediaType = APPLICATION_JSON_VALUE,
                     schema = @Schema(implementation = PatchStoreOpenReq.class),
                     examples = @ExampleObject(value = """
                             {
-                              "isOpen": true
+                              "isOpen": true,
+                              "isPickup": true
                             }"""))))
     @ApiResponse(responseCode = "200", description = "변경 성공 (응답 본문 없음)", content = @Content)
     @ApiErrors(badRequest = {"영업 상태를 입력해주세요.", "가게 정보가 없습니다."}, emptyBody = {401, 403})

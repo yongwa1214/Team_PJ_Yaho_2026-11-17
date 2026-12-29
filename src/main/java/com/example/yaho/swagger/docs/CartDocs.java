@@ -1,4 +1,7 @@
-package com.example.yaho.swagger;
+package com.example.yaho.swagger.docs;
+
+import com.example.yaho.swagger.annotation.ApiErrors;
+import com.example.yaho.swagger.constants.SwaggerTags;
 
 import com.example.yaho.application.cart.model.CartGetRes;
 import com.example.yaho.application.cart.model.CartPostReq;
@@ -56,13 +59,18 @@ public interface CartDocs {
     ResponseEntity<?> saveCart(CartPostReq cartPostReq, JwtUserDetails jwtUserDetails);
 
     @Operation(tags = SwaggerTags.CART_USER, summary = "내 장바구니 조회",
-            description = "로그인한 유저의 장바구니를 옵션과 함께 조회합니다. 비어 있으면 빈 배열입니다. `price`는 옵션을 뺀 메뉴 단가입니다.")
+            description = "로그인한 유저의 장바구니를 옵션과 함께 조회합니다. 비어 있으면 빈 배열입니다. `price`는 옵션을 뺀 메뉴 단가입니다. 항목마다 가게 정보가 들어가며, `packingFee`는 직접수령 때의 포장비입니다.")
     @ApiResponse(responseCode = "200", description = "조회 성공", content = @Content(mediaType = APPLICATION_JSON_VALUE,
             array = @ArraySchema(schema = @Schema(implementation = CartGetRes.class)),
             examples = @ExampleObject(value = """
                     [
                       {
                         "cartId": 5,
+                        "storeId": 1,
+                        "storeName": "야호 라멘",
+                        "deliveryFee": 300,
+                        "minOrderPrice": 1000,
+                        "packingFee": 200,
                         "menuId": 10,
                         "menuName": "돈코츠 라멘",
                         "menuImage": "ramen.jpg",
@@ -70,25 +78,27 @@ public interface CartDocs {
                         "quantity": 2,
                         "status": "판매중",
                         "options": [
-                          { "optionId": 101, "optionName": "차슈 추가", "optionPrice": 200 },
-                          { "optionId": 103, "optionName": "면 곱빼기", "optionPrice": 100 }
+                          { "optionId": 101, "optionGroupName": "토핑 추가", "optionName": "차슈 추가", "optionPrice": 200 },
+                          { "optionId": 103, "optionGroupName": "면 양 선택", "optionName": "면 곱빼기", "optionPrice": 100 }
                         ]
                       }
                     ]""")))
     @ApiErrors(ErrorCode.LOGIN_REQUIRED)
     ResponseEntity<?> findCart(JwtUserDetails jwtUserDetails);
 
-    @Operation(tags = SwaggerTags.CART_USER, summary = "장바구니 수량 변경",
-            description = "내 장바구니 항목 하나의 수량을 바꿉니다. 수량은 1 이상이어야 합니다.",
+    @Operation(tags = SwaggerTags.CART_USER, summary = "장바구니 수량·옵션 변경",
+            description = "내 장바구니 항목 하나의 수량과 옵션을 바꿉니다. 수량은 필수이며 1 이상이어야 합니다. `options`는 최종으로 남길 옵션 전체이며, 생략하면 유지하고 `[]`이면 모두 제거합니다.",
             requestBody = @RequestBody(required = true, content = @Content(mediaType = APPLICATION_JSON_VALUE,
                     schema = @Schema(implementation = CartPutReq.class),
                     examples = @ExampleObject(value = """
                             {
                               "cartId": 5,
-                              "quantity": 3
+                              "quantity": 3,
+                              "options": [101, 103]
                             }"""))))
     @ApiResponse(responseCode = "200", description = "변경 성공 (응답 본문 없음)", content = @Content)
-    @ApiErrors(value = {ErrorCode.LOGIN_REQUIRED, ErrorCode.CART_ITEM_NOT_FOUND}, badRequest = "수량은 1 이상이어야 합니다.")
+    @ApiErrors(value = {ErrorCode.LOGIN_REQUIRED, ErrorCode.CART_ITEM_NOT_FOUND, ErrorCode.INVALID_MENU_OPTION},
+            badRequest = "수량은 1 이상이어야 합니다.")
     ResponseEntity<?> updateCart(CartPutReq cartPutReq, JwtUserDetails jwtUserDetails);
 
     @Operation(tags = SwaggerTags.CART_USER, summary = "장바구니 전체 비우기",

@@ -5,7 +5,7 @@ import com.example.yaho.configuration.exception.BusinessException;
 import com.example.yaho.configuration.exception.ErrorCode;
 import com.example.yaho.configuration.jwt.JwtProvider;
 import com.example.yaho.configuration.jwt.JwtUserDetails;
-import com.example.yaho.swagger.UserDocs;
+import com.example.yaho.swagger.docs.UserDocs;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;

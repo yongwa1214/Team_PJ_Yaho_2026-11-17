@@ -1,5 +1,6 @@
 package com.example.yaho.application.order;
 
+import com.example.yaho.application.order.model.OrderCancelPatchReq;
 import com.example.yaho.application.order.model.OrderDetailGetRes;
 import com.example.yaho.application.order.model.OrderGetRes;
 import com.example.yaho.application.order.model.OrderPatchReq;
@@ -9,7 +10,7 @@ import com.example.yaho.application.order.model.OrderPostRes;
 import com.example.yaho.application.order.model.OrderStoreGetReq;
 import com.example.yaho.application.order.model.OrderStoreGetRes;
 import com.example.yaho.configuration.jwt.JwtUserDetails;
-import com.example.yaho.swagger.OrderDocs;
+import com.example.yaho.swagger.docs.OrderDocs;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -34,8 +35,9 @@ public class OrderController implements OrderDocs {
     // 내 주문 목록. page는 startIndex부터 시작하며 생략하면 첫 페이지다.
     @GetMapping
     public ResponseEntity<OrderGetRes> getOrders(@RequestParam(required = false) Integer page
+                                               , @RequestParam(required = false) String month
                                                , @AuthenticationPrincipal JwtUserDetails jwtUserDetails) {
-        return ResponseEntity.ok(orderService.getOrders(page, jwtUserDetails));
+        return ResponseEntity.ok(orderService.getOrders(page, month, jwtUserDetails));
     }
 
     // 내 주문 상세. 다른 사용자의 주문이면 404로 응답한다.
@@ -71,8 +73,9 @@ public class OrderController implements OrderDocs {
     // 유저의 주문 취소. 주문접수 상태에서만 가능하다.
     @PatchMapping("/{orderId}/cancel")
     public ResponseEntity<OrderPatchRes> cancelOrder(@PathVariable Long orderId
+                                                   , @RequestBody(required = false) @Valid OrderCancelPatchReq req
                                                    , @AuthenticationPrincipal JwtUserDetails jwtUserDetails) {
-        return ResponseEntity.ok(orderService.cancelOrder(orderId, jwtUserDetails));
+        return ResponseEntity.ok(orderService.cancelOrder(orderId, req, jwtUserDetails));
     }
 
     // 사장의 주문 상태 변경. 조리중·완료만 가능하다.

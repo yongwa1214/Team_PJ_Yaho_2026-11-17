@@ -1,4 +1,7 @@
-package com.example.yaho.swagger;
+package com.example.yaho.swagger.docs;
+
+import com.example.yaho.swagger.annotation.ApiErrors;
+import com.example.yaho.swagger.constants.SwaggerTags;
 
 import com.example.yaho.configuration.exception.ErrorCode;
 import com.example.yaho.configuration.jwt.JwtUserDetails;
@@ -27,6 +30,8 @@ public interface SseDocs {
                     | `NEW_ORDER` | 주문의 결제가 완료됐을 때 |
                     | `ORDER_CANCELLED` | 유저가 결제 완료된 주문을 취소했을 때 |
 
+                    데이터의 `canceledBy`, `cancelReason`은 취소 알림에만 값이 있습니다.
+
                     연결이 계속 유지되므로 Swagger에서 실행하면 응답 대기 상태로 남습니다.
                     """)
     @ApiResponse(responseCode = "200", description = "연결 성공. 이후 이벤트가 계속 전송됨", content = @Content(
@@ -38,7 +43,7 @@ public interface SseDocs {
                             """),
                     @ExampleObject(name = "NEW_ORDER", value = """
                             event:NEW_ORDER
-                            data:{"storeId":1,"userId":3,"orderId":25,"orderStatus":"주문접수","totalPrice":2860,"firstMenuName":"돈코츠 라멘","menuCount":1,"createdAt":"2026-12-24T12:30:00"}
+                            data:{"storeId":1,"userId":3,"orderId":25,"orderStatus":"주문접수","totalPrice":2860,"firstMenuName":"돈코츠 라멘","menuCount":1,"createdAt":"2026-12-24T12:30:00","canceledBy":null,"cancelReason":null}
                             """)
             }))
     @ApiErrors({ErrorCode.LOGIN_REQUIRED, ErrorCode.ACCESS_DENIED, ErrorCode.STORE_NOT_FOUND})
@@ -55,6 +60,7 @@ public interface SseDocs {
                     | `CONNECTED` | 연결 직후 |
                     | `HEARTBEAT` | 30초마다 |
                     | `ORDER_ACCEPTED` | 사장이 조리중으로 바꿨을 때 |
+                    | `ORDER_DELIVERING` | 사장이 배달중으로 바꿨을 때 |
                     | `ORDER_COMPLETED` | 사장이 완료로 바꿨을 때 |
                     | `ORDER_CANCELLED` | 사장이 취소로 바꿨을 때 |
 
@@ -69,7 +75,7 @@ public interface SseDocs {
                             """),
                     @ExampleObject(name = "ORDER_ACCEPTED", value = """
                             event:ORDER_ACCEPTED
-                            data:{"storeId":1,"userId":3,"orderId":25,"orderStatus":"조리중","totalPrice":2860,"firstMenuName":"돈코츠 라멘","menuCount":1,"createdAt":"2026-12-24T12:30:00"}
+                            data:{"storeId":1,"userId":3,"orderId":25,"orderStatus":"조리중","totalPrice":2860,"firstMenuName":"돈코츠 라멘","menuCount":1,"createdAt":"2026-12-24T12:30:00","canceledBy":null,"cancelReason":null}
                             """)
             }))
     SseEmitter connectToUser(JwtUserDetails jwtUserDetails);

@@ -1,7 +1,7 @@
 package com.example.yaho.application.sse;
 
 import com.example.yaho.configuration.jwt.JwtUserDetails;
-import com.example.yaho.swagger.SseDocs;
+import com.example.yaho.swagger.docs.SseDocs;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;

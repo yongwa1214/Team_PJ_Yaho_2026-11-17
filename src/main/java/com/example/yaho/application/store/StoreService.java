@@ -196,7 +196,7 @@ public class StoreService {
     // 가게 영업 상태 변경 (ON/OFF)
     public void updateStoreOpen(PatchStoreOpenReq req, Long userId) {
 
-        if (req.getIsOpen() == null) {
+        if (req.getIsOpen() == null && req.getIsPickup() == null) {
             throw new IllegalArgumentException("영업 상태를 입력해주세요.");
         }
 
@@ -219,8 +219,8 @@ public class StoreService {
                 .licenseNum(existingStore.getLicenseNum())
                 .favoritesCount(existingStore.getFavoritesCount())
                 .storeScore(existingStore.getStoreScore())
-                .isOpen(req.getIsOpen())
-                .isPickup(existingStore.isPickup())
+                .isOpen(req.getIsOpen() == null ? existingStore.isOpen() : req.getIsOpen())
+                .isPickup(req.getIsPickup() == null ? existingStore.isPickup() : req.getIsPickup())
                 .holidayNotice(existingStore.getHolidayNotice())
                 .openDate(existingStore.getOpenDate())
                 .isCheck(existingStore.getIsCheck())

@@ -33,14 +33,11 @@ public class OrderMenu {
     @Column(nullable = false)
     private Integer menuAmount;
 
-    // 주문 시점의 메뉴 합계 금액 (수량 반영)
+    // 주문 시점의 합계 금액 (옵션·수량 반영)
     @Column(nullable = false)
-    private Integer menuTotalPrice;
+    private Integer lineTotalPrice;
 
-    // 주문 시점의 메뉴 단가. 이후 메뉴 가격이 바뀌어도 주문 내역은 유지된다.
+    // 주문 시점의 메뉴 1개 가격 (옵션 제외). 이후 메뉴 가격이 바뀌어도 주문 내역은 유지된다.
     @Column(nullable = false)
-    private Integer price;
-
-    @Column(nullable = false)
-    private Integer taxPrice;
+    private Integer basePrice;
 }

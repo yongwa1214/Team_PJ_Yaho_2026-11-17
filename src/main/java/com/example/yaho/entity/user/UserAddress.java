@@ -8,6 +8,9 @@ import lombok.*;
 import java.time.LocalDateTime;
 
 @Entity
+@Table(uniqueConstraints = @UniqueConstraint(
+        name = "uk_user_address_user_id_address_name",
+        columnNames = {"user_id", "address_name"}))
 @Getter
 @Setter
 @Builder
@@ -25,6 +28,10 @@ public class UserAddress {
 
     @Embedded
     private Address address;
+
+    // 사용자가 입력하는 주소 별칭
+    @Column(name = "address_name", length = 20)
+    private String addressName;
 
 
     @Builder.Default

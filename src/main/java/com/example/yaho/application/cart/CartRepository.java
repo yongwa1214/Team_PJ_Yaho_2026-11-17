@@ -37,9 +37,11 @@ public interface CartRepository extends JpaRepository<Cart, Long> {
     @Query("""
         SELECT DISTINCT c
         FROM Cart c
+        LEFT JOIN FETCH c.store
         LEFT JOIN FETCH c.menu
         LEFT JOIN FETCH c.options option
-        LEFT JOIN FETCH option.menuOption
+        LEFT JOIN FETCH option.menuOption menuOption
+        LEFT JOIN FETCH menuOption.parent
         WHERE c.user.userId = :userId
     """)
     List<Cart> findAllWithOptions(@Param("userId") Long userId);

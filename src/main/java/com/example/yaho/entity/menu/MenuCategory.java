@@ -1,5 +1,6 @@
 package com.example.yaho.entity.menu;
 
+import com.example.yaho.configuration.enumCode.model.menu.EnumMenuCategoryTag;
 import com.example.yaho.entity.store.Store;
 import jakarta.persistence.*;
 import lombok.*;
@@ -24,8 +25,16 @@ public class MenuCategory {
 
     private Integer sortOrder;
 
+    // 카테고리 분류(메인, 사이드, 음료). 지정하지 않으면 null
+    @Column(length = 10)
+    private EnumMenuCategoryTag mcTag;
+
     public void changeCategoryName(String categoryName) {
         this.categoryName = categoryName;
+    }
+
+    public void changeMcTag(EnumMenuCategoryTag mcTag) {
+        this.mcTag = mcTag;
     }
 
     public void changeSortOrder(Integer sortOrder) {

@@ -13,6 +13,7 @@ public enum EnumPaymentStatus implements EnumMapperType {
     , COMPLETED("02", "결제완료")
     , CANCELED("03", "결제취소")
     , FAILED("04", "결제실패")
+    , REFUNDED("05", "환불완료")
     ;
 
     private final String code;

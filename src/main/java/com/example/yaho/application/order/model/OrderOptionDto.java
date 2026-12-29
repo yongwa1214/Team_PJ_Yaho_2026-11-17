@@ -7,6 +7,7 @@ import lombok.Getter;
 @Getter
 @Builder
 public class OrderOptionDto {
+    private String optionGroupName;
     private String optionName;
     private Integer optionPrice;
 }

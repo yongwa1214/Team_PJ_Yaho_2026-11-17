@@ -21,6 +21,7 @@ public class UserAddressResponseDto {
     @JsonProperty("isDefault")
     private boolean defaultAddress;
     private LocalDateTime usedAt;
+    private String addressName;
 
     public static UserAddressResponseDto from(UserAddress entity) {
         return new UserAddressResponseDto(
@@ -29,7 +30,8 @@ public class UserAddressResponseDto {
                 entity.getAddress().getAddress(),
                 entity.getAddress().getAddressDetail(),
                 entity.isDefault(),
-                entity.getUsedAt()
+                entity.getUsedAt(),
+                entity.getAddressName()
         );
     }
 }

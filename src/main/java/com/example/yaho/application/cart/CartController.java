@@ -6,7 +6,7 @@ import com.example.yaho.application.cart.model.CartPutReq;
 import com.example.yaho.configuration.exception.BusinessException;
 import com.example.yaho.configuration.exception.ErrorCode;
 import com.example.yaho.configuration.jwt.JwtUserDetails;
-import com.example.yaho.swagger.CartDocs;
+import com.example.yaho.swagger.docs.CartDocs;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
